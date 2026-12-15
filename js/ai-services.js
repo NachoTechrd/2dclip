@@ -639,6 +639,11 @@
         }
 
         function openGeminiModal() {
+            const styleSelect = document.getElementById('gemini-motion-style-select');
+            if (!styleSelect.dataset.initialized) {
+                styleSelect.value = 'editorial';
+                styleSelect.dataset.initialized = 'true';
+            }
             const modal = document.getElementById('gemini-generator-modal');
             const keyInput = document.getElementById('gemini-api-key-input');
             if (keyInput) keyInput.value = getStoredGeminiKey();
@@ -719,6 +724,7 @@
         }
 
         async function autoNarrateGeneratedVideo(stepEl) {
+            const project = currentConfig;
             const wantVoice = Boolean(document.getElementById('azure-auto-voice-toggle')?.checked);
             if (!wantVoice || !currentConfig || !Array.isArray(currentConfig.scenes)) return;
 
@@ -727,7 +733,7 @@
                 (window.__NT_SERVER_KEY_STATUS__ && window.__NT_SERVER_KEY_STATUS__.elevenlabs)
             );
             const hasAzureSpeech = Boolean(
-                (window.__NT_SERVER_KEY_STATUS__ && window.__NT_SERVER_KEY_STATUS__.azureSpeech) ||
+                window.__NT_SERVER_KEY_STATUS__?.azureTts ||
                 localStorage.getItem('nt_azure_speech_key_v1')
             );
 
@@ -735,10 +741,11 @@
             if (hasEleven && typeof requestElevenLabsSceneAudio === 'function') {
                 let okCount = 0;
                 for (let i = 0; i < total; i++) {
+                    if (project !== currentConfig) return;
                     if (stepEl) stepEl.innerHTML = `<span>🎙️</span> Narrando con ElevenLabs (${i + 1}/${total})...`;
                     try {
-                        await requestElevenLabsSceneAudio(i);
-                        okCount++;
+                        const ok = await requestElevenLabsSceneAudio(i, { silent: true });
+                        if (ok) okCount++;
                     } catch (e) {
                         console.warn(`Auto-voz ElevenLabs escena ${i + 1}:`, e.message);
                     }
@@ -753,6 +760,7 @@
             if (hasAzureSpeech && typeof requestAzureSceneAudio === 'function') {
                 let okCount = 0;
                 for (let i = 0; i < total; i++) {
+                    if (project !== currentConfig) return;
                     if (stepEl) stepEl.innerHTML = `<span>🎙️</span> Narrando con Azure Speech (${i + 1}/${total})...`;
                     try {
                         await requestAzureSceneAudio(i);
@@ -774,12 +782,147 @@
             if (stepEl) stepEl.innerHTML = '<span>✓</span> Voz automática del navegador activada (0 claves extra)';
         }
 
+        async function applyHybridDirectorArtwork(config, creds, stepEl, { presenter = false, cinematic = false } = {}) {
+            const autoImages = Boolean(document.getElementById('azure-auto-images-toggle')?.checked);
+            if (!autoImages || presenter || !config || !Array.isArray(config.scenes)) return;
+
+            const targets = [];
+            config.scenes.forEach((sc, idx) => {
+                if (['cinematic_chat', 'cinematic_choice', 'editorial_flow', 'editorial_steps', 'editorial_metric', 'editorial_end'].includes(sc.graphicType)) return;
+                if ((sc.visualDecision === 'custom_bg' && !sc.customBgUrl) ||
+                    (sc.visualDecision === 'custom_overlay' && !sc.overlayImg1)) {
+                    targets.push({ idx, mode: sc.visualDecision });
+                }
+            });
+
+            const cappedTargets = targets.slice(0, cinematic ? 4 : 2);
+            for (let t = 0; t < cappedTargets.length; t++) {
+                const { idx, mode } = cappedTargets[t];
+                const sc = config.scenes[idx];
+                if (!sc) continue;
+                const isBackdrop = mode === 'custom_bg';
+                if (stepEl) {
+                    stepEl.innerHTML = `<span>⏳</span> Generando ${isBackdrop ? 'fondo 9:16' : 'arte 2.5D'} en Escena ${idx + 1} (${t + 1}/${cappedTargets.length})...`;
+                }
+                try {
+                    const imgRes = await fetch('/api/azure-image', {
+                        method: 'POST',
+                        headers: getCloudHeaders(true),
+                        body: JSON.stringify({
+                            prompt: isBackdrop
+                                ? (sc.customBgPrompt || sc.imagePrompt || sc.bannerHighlight || sc.script)
+                                : (sc.imagePrompt || sc.bannerHighlight || sc.script),
+                            style: isBackdrop ? (cinematic ? 'cinemaShot' : 'backdrop916') : 'vector25d',
+                            size: isBackdrop ? '1024x1536' : '1024x1024',
+                            quality: cinematic && isBackdrop ? 'medium' : 'low',
+                            ...creds
+                        })
+                    });
+                    const imgData = await imgRes.json().catch(() => ({}));
+                    if (imgRes.ok && imgData.success && imgData.url) {
+                        if (isBackdrop) {
+                            sc.customBgUrl = imgData.url;
+                        } else {
+                            sc.overlayImg1 = imgData.url;
+                            sc.overlayImgScale = 100;
+                        }
+                        if (typeof saveUserCustomAssetToLibrary === 'function') {
+                            saveUserCustomAssetToLibrary(imgData.url, `${isBackdrop ? 'Fondo' : 'IA'} Escena ${idx + 1}`);
+                        }
+                    }
+                } catch (imgErr) {
+                    console.warn(`Arte escena ${idx + 1} omitido:`, imgErr);
+                }
+            }
+        }
+
+        async function loadEditorialTheme(config, creds) {
+            if (!config.themePrompt || config.themeUrl || !document.getElementById('azure-auto-images-toggle')?.checked) return;
+            const ratio = config.aspectRatio;
+            const response = await fetch('/api/azure-image', {
+                method: 'POST', headers: getCloudHeaders(true), signal: AbortSignal.timeout(65000),
+                body: JSON.stringify({ ...creds, prompt: config.themePrompt, style: 'editorial', quality: 'medium',
+                    size: ratio === '1:1' ? '1024x1024' : ratio === '16:9' ? '1536x1024' : '1024x1536' }),
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || !data.url) throw new Error(data.error || 'Fondo no disponible');
+            const image = new Image();
+            image.src = data.url;
+            await image.decode();
+            if (currentConfig !== config) return;
+            config.themeUrl = data.url;
+            applyReelTheme(document.getElementById('video-stage'), config.themeUrl);
+            saveStateToLocalStorage();
+        }
+
+        async function showGeneratedClip(config, { presenter, motionStyle, cinematic, aspectRatio, brand, domain,
+            topic, subStyle, step3, creds }) {
+            if (!Array.isArray(config?.scenes) || !config.scenes.length ||
+                config.scenes.some(scene => !scene || typeof scene.script !== 'string' || !scene.script.trim())) {
+                throw new Error('La IA devolvió escenas sin narración. Intenta generar el clip de nuevo.');
+            }
+            if (presenter) config.scenes = config.scenes.map(directPresenter);
+            if (motionStyle === 'editorial') ReelMotion.prepare(config, topic);
+            else await applyHybridDirectorArtwork(config, creds, step3, { presenter, cinematic });
+            Object.assign(config, { motionStyle, aspectRatio, highlightStyle: subStyle, brand, domain,
+                title: String(config.title || topic || 'Clip con IA').slice(0,100), generatedByAI: true });
+            delete config._templateKey;
+            const url = new URL(location.href);
+            if (url.searchParams.has('historia')) {
+                url.searchParams.delete('historia');
+                history.replaceState(null, '', url);
+            }
+            stopVoicePlayback();
+            clearWordTimers();
+            speechFinishTimestamp = 0;
+            currentSceneIndex = 0;
+            currentConfig = config;
+            currentCloudProjectId = null;
+            localStorage.removeItem('nt_cloud_project_id');
+            if (loopMode === 'single') toggleLoopMode();
+            synchronizeAllSceneDurations();
+            syncGlobalInputsFromConfig();
+            syncTemplateSelectorUI();
+            switchRightTab('scenes');
+            if (window.innerWidth < 1024) {
+                currentMobileView = 'stage';
+                setMobileView('stage');
+                document.getElementById('mobile-toggle-view-btn').textContent = '⚙️ Editor';
+            }
+            closeGeminiModal();
+            document.getElementById('gemini-loading-box').classList.add('hidden');
+            const btn = document.getElementById('btn-generate-gemini-action');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+            // Show the complete timeline immediately, even if optional media takes a minute.
+            isPlaying = false;
+            togglePlayPause();
+            renderActiveSceneEditor();
+            saveStateToLocalStorage();
+            showStudioToast('Vista previa lista · ' + config.scenes.length + ' escenas');
+            const pending = [autoNarrateGeneratedVideo(step3)];
+            if (motionStyle === 'editorial') pending.push(loadEditorialTheme(config, creds));
+            const results = await Promise.allSettled(pending);
+            if (currentConfig !== config) return;
+            saveStateToLocalStorage();
+            if (results[1]?.status === 'rejected') {
+                showStudioToast('El fondo IA no está disponible. Se conserva el fondo animado.', 5000);
+            } else if (results[0].status === 'rejected') {
+                showStudioToast('La narración no está disponible. Puedes reproducir las escenas.', 5000);
+            }
+        }
+
         async function generateVideoWithGemini() {
             const apiKey = getEffectiveGeminiKey();
             let topic = (document.getElementById('gemini-topic-input')?.value || '').trim();
             const category = document.getElementById('director-category-select')?.value || 'random';
             const formula = document.getElementById('gemini-formula-select')?.value || 'Storytelling Viral';
             const subStyle = document.getElementById('gemini-sub-style-select')?.value || 'hl-box';
+            const selectedStyle = document.getElementById('gemini-motion-style-select').value;
+            const presenter = selectedStyle === 'presenter';
+            const motionStyle = presenter ? 'cinematic' : selectedStyle;
+            const cinematic = motionStyle === 'cinematic';
+            const aspectRatio = (currentConfig.aspectRatio || currentAspectRatio || '9:16').replace('-', ':');
             const brand = (document.getElementById('gemini-brand-input')?.value || '').trim() || currentConfig.brand || '@nachotechrd';
             const domain = currentConfig.domain || 'nakkio.com';
             const hasCloudAccount = Boolean(typeof currentUserToken !== 'undefined' && currentUserToken);
@@ -802,15 +945,18 @@
             const step2 = document.getElementById('gemini-step-2');
             const step3 = document.getElementById('gemini-step-3');
             const btn = document.getElementById('btn-generate-gemini-action');
+            if (btn.disabled) return;
+            unlockSpeechAudio();
 
             loadingBox.classList.remove('hidden');
+            loadingBox.scrollIntoView({block: 'nearest'});
             btn.disabled = true;
             btn.classList.add('opacity-50');
 
             if (aiGeneratorEngine === 'azure') {
                 step1.innerHTML = '<span>⏳</span> Director Azure (gpt-5.6-sol) analizando tema y retención...';
                 step2.innerHTML = '<span>⏳</span> Creando guion, ganchos, FXS y dirección de arte 2.5D...';
-                step3.innerHTML = '<span>⏳</span> Preparando fondos gpt-image-2 y voz...';
+                step3.innerHTML = '<span>⏳</span> Preparando animación y voz...';
 
                 try {
                     const creds = getAzureClientPayload();
@@ -819,12 +965,14 @@
                         headers: getCloudHeaders(true),
                         body: JSON.stringify({
                             action: 'director',
+                            aspectRatio,
                             topic: topic || 'RANDOM',
                             category,
                             brand,
                             domain,
                             formula,
                             highlightStyle: subStyle,
+                            motionStyle: selectedStyle,
                             ...creds
                         })
                     });
@@ -836,86 +984,12 @@
                     if (!topic && data.topicUsed) {
                         fillGeminiTopic(data.topicUsed);
                     }
-                    step1.innerHTML = `<span>✓</span> Director Azure (${data.model || 'gpt-5.6-sol'}): "${(data.topicUsed || topic).slice(0, 42)}"`;
-                    step2.innerHTML = '<span>✓</span> 5 escenas con FXS, cámara y gráficos 2.5D armadas';
-
-                    const autoImages = Boolean(document.getElementById('azure-auto-images-toggle')?.checked);
-                    if (autoImages) {
-                        // Arte Híbrido Inteligente: solo genera 1-2 piezas clave con gpt-image-2 para mantener velocidad y conservar SVGs
-                        const targets = [];
-                        data.config.scenes.forEach((sc, idx) => {
-                            if (sc.visualDecision === 'custom_bg' || sc.visualDecision === 'custom_overlay') {
-                                targets.push({ idx, mode: sc.visualDecision });
-                            }
-                        });
-                        if (targets.length === 0 && data.config.scenes.length > 0) {
-                            targets.push({ idx: 0, mode: 'custom_bg' });
-                        }
-                        const cappedTargets = targets.slice(0, 2);
-
-                        for (let t = 0; t < cappedTargets.length; t++) {
-                            const { idx, mode } = cappedTargets[t];
-                            const sc = data.config.scenes[idx];
-                            const isBackdrop = mode === 'custom_bg';
-                            step3.innerHTML = `<span>⏳</span> Generando ${isBackdrop ? 'fondo 9:16' : 'arte 2.5D'} en Escena ${idx + 1} (${t + 1}/${cappedTargets.length})...`;
-                            try {
-                                const imgRes = await fetch('/api/azure-image', {
-                                    method: 'POST',
-                                    headers: getCloudHeaders(true),
-                                    body: JSON.stringify({
-                                        prompt: isBackdrop
-                                            ? (sc.customBgPrompt || sc.imagePrompt || sc.bannerHighlight || sc.script)
-                                            : (sc.imagePrompt || sc.bannerHighlight || sc.script),
-                                        style: isBackdrop ? 'backdrop916' : 'vector25d',
-                                        size: isBackdrop ? '1024x1536' : '1024x1024',
-                                        quality: 'low',
-                                        ...creds
-                                    })
-                                });
-                                const imgData = await imgRes.json().catch(() => ({}));
-                                if (imgRes.ok && imgData.success && imgData.url) {
-                                    if (isBackdrop) {
-                                        sc.customBgUrl = imgData.url;
-                                    } else {
-                                        sc.overlayImg1 = imgData.url;
-                                        sc.overlayImgScale = 100;
-                                    }
-                                    if (typeof saveUserCustomAssetToLibrary === 'function') {
-                                        saveUserCustomAssetToLibrary(imgData.url, `${isBackdrop ? 'Fondo' : 'IA'} Escena ${idx + 1}`);
-                                    }
-                                }
-                            } catch (imgErr) {
-                                console.warn(`Arte escena ${idx + 1} omitido:`, imgErr);
-                            }
-                        }
-                    }
-
-                    data.config.highlightStyle = subStyle;
-                    currentConfig = data.config;
-                    synchronizeAllSceneDurations();
-                    syncGlobalInputsFromConfig();
-                    saveStateToLocalStorage();
-
-                    await autoNarrateGeneratedVideo(step3);
-                    step3.innerHTML = '<span>✓</span> ¡Clip dirigido por Azure 100% listo para publicar!';
-
-                    setTimeout(() => {
-                        closeGeminiModal();
-                        loadingBox.classList.add('hidden');
-                        btn.disabled = false;
-                        btn.classList.remove('opacity-50');
-                        playSFX('ding');
-                        sceneStartTime = performance.now();
-                        renderScene(0);
-                        renderActiveSceneEditor();
-                        if (typeof showStudioToast === 'function') {
-                            showStudioToast('🎬 ¡Clip listo! Presiona ▶ Play o 🔴 Grabar', 4500);
-                        }
-                    }, 450);
+                    await showGeneratedClip(data.config, { presenter, motionStyle, cinematic, aspectRatio, brand, domain,
+                        topic: data.topicUsed || topic, subStyle, step3, creds });
                     return;
                 } catch (err) {
                     console.error('Error con Azure AI Foundry:', err);
-                    step1.innerHTML = `<span>❌</span> ${err.message}`;
+                    step1.textContent = err.message;
                     alert(`❌ Error al generar con Azure AI:\n${err.message}\n\nRevisa tus variables AZURE_OPENAI_* en Vercel o en "🔑 Claves API".`);
                     loadingBox.classList.add('hidden');
                     btn.disabled = false;
@@ -928,7 +1002,8 @@
             step2.innerHTML = '<span>⏳</span> Escribiendo guion viral y coreografía de 3 compases...';
             step3.innerHTML = '<span>⏳</span> Asignando escenarios premium, SVG 2.5D y SFX reales...';
 
-            const prompt = `Eres el Director Creativo de Motion Graphics y Storytelling para videos virales 9:16 de alto impacto.
+            const prompt = motionStyle === 'editorial' ? `${ReelMotion.brief} Tema: ${topic}. Marca: ${brand}. Dominio: ${domain}. Fórmula: ${formula}.`
+                : presenter ? `${PRESENTER_BRIEF} Tema: ${topic}. Fórmula: ${formula}.` : `Eres el Director Creativo de Motion Graphics y Storytelling para videos virales 9:16 de alto impacto.
 Crea un video de exactamente 5 escenas (20 a 22 segundos total) sobre:
 "${topic}"
 
@@ -936,14 +1011,15 @@ FÓRMULA NARRATIVA: ${formula}
 MARCA / CREADOR: ${brand}
 DOMINIO WEB: ${domain}
 
-REGLAS OBLIGATORIAS:
-1. ORTOGRAFÍA PERFECTA EN ESPAÑOL: Tildes (á, é, í, ó, ú, ñ) y signos de apertura (¿ ¡).
+${cinematic ? 'DIRECCIÓN CINEMÁTICA: Diseña un plano por acción, conserva luz y colores y deja los titulares vacíos si la narración ya cuenta la escena. Usa cinematic_chat con card1 (consulta), card2 (respuesta) y card3 (resultado) para pantallas. Si la historia incluye una decisión, usa cinematic_choice con card1 y card2 y dos opciones breves. Para el resto elige un gráfico existente que represente la acción y evita rótulos redundantes.\n\n' : ''}REGLAS OBLIGATORIAS (GUÍA MOTION VIDEO DIRECTOR):
+1. LOCUCIÓN VOICEOVER NATURAL: Español perfecto (tildes y ¿ ¡), ritmo hablado real (~2.4 palabras/s, usa "…" y "—" para pausas). CERO emojis en "script". Pon UNA sola palabra clave en MAYÚSCULAS dentro de cada "script".
 2. ESTILO 5 ESCENAS:
-   - Escena 1: Gancho psicológico explosivo (<=10 palabras).
-   - Escena 2: Demostración o problema real.
-   - Escena 3: Revelación / mecanismo inteligente.
-   - Escena 4: Beneficios / prueba o contraste visual.
+   - Escena 1: Gancho psicológico explosivo (<= 8 palabras en "script", cero saludo).
+   - Escena 2: Demostración o dolor real (12-18 palabras).
+   - Escena 3: Revelación / mecanismo inteligente (12-18 palabras).
+   - Escena 4: Beneficios / prueba o contraste visual (12-18 palabras).
    - Escena 5: Llamado a la acción claro hacia ${brand} / ${domain}.
+   - Textos en pantalla ("bannerTop", "bannerHighlight") <= 4 palabras cada uno. Paleta 60-30-10 consistente en "headlineColor".
 3. OPCIONES VISUALES Y SONORAS VÁLIDAS (USA EXACTAMENTE ESTOS VALORES):
    - environment: "env_saas_studio", "env_saas_tech", "env_saas_retail", "env_saas_gold", "env_door_room", "env_saas_dark_slate", "env_saas_clean_light", "env_saas_dark_emerald", "env_ocean_nature", "env_studio_ringlight", "env_store_business", "env_tv_livingroom", "env_brain_xray", "env_ai_lab", "env_earth_magma", "env_cyber_city", "env_radial_fire".
    - graphicType: "saas_iphone_whatsapp_flow", "saas_ios_toggle_action", "saas_3d_product_fanout", "saas_pos_scanner_register", "saas_growth_chart_ticker", "saas_nfc_qr_plaque", "bacteria_microscope_25d", "eye_blindspot_test_25d", "viral_hook_scoreboard_25d", "actor_door_push", "actor_arms_floating", "actor_brain_nerves", "actor_owner_stressed", "nakkio_chat", "posent_terminal", "ntradar_scanner", "ntdesweb_code", "actor_rocket_launch", "actor_money_rain", "actor_iceberg_deep", "actor_magnifying_glass", "ai_brain_workflow", "checklist_pro", "strike_cards", "comparison_split", "cta_conversion".
@@ -952,6 +1028,12 @@ REGLAS OBLIGATORIAS:
    - transition: "trans-zoom-burst", "trans-slide-left", "trans-flash-white", "trans-glitch", "trans-crossfade", "trans-flash-wipe".
    - sfx / sfxBeat2 / sfxBeat3: "FXS/vine boom.mp3", "FXS/whoosh.mp3", "FXS/pop 2.mp3", "FXS/cash.mp3", "FXS/coin.mp3", "FXS/punch.mp3", "FXS/transition.mp3", "FXS/sudden-suspense.mp3", "impact", "whoosh", "pop", "cash", "cyber", "ding".
    - headlineColor: "#facc15", "#22c55e", "#38bdf8", "#ef4444", "#f97316", "#ffffff".
+
+DIRECCIÓN EDITORIAL:
+- Elige un protagonista visual por escena y conserva una paleta durante todo el video. Titular breve en mayúsculas y minúsculas, dividido en dos líneas naturales. Los rótulos complementan la locución.
+- graphicType "editorial_flow" para tres elementos conectados, "editorial_steps" para hasta tres pasos, "editorial_metric" para un dato real con unidad y contexto, "editorial_end" para nombre y llamada a la acción. Usa card1, card2 y card3 como rótulos cortos en ese orden. Para una escena cuyo foco sea una foto, usa "editorial_image" con un fondo o una imagen de producto.
+- Si un gráfico existente explica mejor el tema, úsalo como foco. Añade una imagen de apoyo únicamente si aporta información. Deja bottomRibbon, timerBadge y stampText vacíos salvo que sean necesarios.
+- Usa trans-crossfade, cámara suave y uno o ningún efecto por escena. Usa "none" en los compases silenciosos. Evita flashes y golpes repetitivos.
 
 RESPONDE ÚNICAMENTE CON UN OBJETO JSON VÁLIDO:
 {
@@ -964,23 +1046,23 @@ RESPONDE ÚNICAMENTE CON UN OBJETO JSON VÁLIDO:
     {
       "duration": 4300,
       "environment": "env_saas_studio",
-      "cameraMotion": "cam-dynamic-push",
-      "transition": "trans-zoom-burst",
+      "cameraMotion": "cam-drift-left",
+      "transition": "trans-crossfade",
       "script": "Texto de narración con tildes perfectas.",
-      "bannerTop": "FRASE ARRIBA",
-      "bannerHighlight": "FRASE CLAVE",
-      "bottomRibbon": "CINTA INFERIOR",
-      "timerBadge": "30s",
-      "graphicType": "saas_growth_chart_ticker",
-      "overlayImg1": "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/cohete_despegue_pro.svg",
-      "sfx": "FXS/vine boom.mp3",
-      "sfxBeat2": "FXS/pop 2.mp3",
-      "sfxBeat3": "FXS/cash.mp3",
+      "bannerTop": "Una idea clara",
+      "bannerHighlight": "en cada escena.",
+      "bottomRibbon": "",
+      "timerBadge": "",
+      "graphicType": "editorial_steps",
+      "overlayImg1": "",
+      "sfx": "FXS/paper swipe.mp3",
+      "sfxBeat2": "none",
+      "sfxBeat3": "none",
       "headlineColor": "#facc15",
-      "reactionEmoji": "🚀",
-      "card1": "Detalle 1",
-      "card2": "Detalle 2",
-      "card3": "Detalle 3"
+      "reactionEmoji": "",
+      "card1": "Pregunta",
+      "card2": "Respuesta",
+      "card3": "Acción"
     }
   ]
 }`;
@@ -1002,6 +1084,7 @@ RESPONDE ÚNICAMENTE CON UN OBJETO JSON VÁLIDO:
                         headers: srvHeaders,
                         body: JSON.stringify({
                             prompt,
+                            motionStyle: selectedStyle,
                             apiKey: apiKey || undefined,
                             topic,
                             brand,
@@ -1138,34 +1221,11 @@ RESPONDE ÚNICAMENTE CON UN OBJETO JSON VÁLIDO:
                     throw new Error(lastError || 'No se pudo generar el guion con Gemini. Verifica tu clave API y tu cuota en aistudio.google.com.');
                 }
 
-                step1.innerHTML = `<span>✓</span> Conectado a Gemini (${successfulCandidateName})`;
-                step2.innerHTML = '<span>✓</span> Guion viral con ortografía y ritmo generado';
-
-                validGeneratedConfig.highlightStyle = subStyle;
-                currentConfig = validGeneratedConfig;
-                synchronizeAllSceneDurations();
-                syncGlobalInputsFromConfig();
-                saveStateToLocalStorage();
-
-                await autoNarrateGeneratedVideo(step3);
-                step3.innerHTML = '<span>✓</span> ¡Video ensamblado con escenas, voz y SFX reales!';
-
-                setTimeout(() => {
-                    closeGeminiModal();
-                    loadingBox.classList.add('hidden');
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-50');
-                    playSFX('ding');
-                    sceneStartTime = performance.now();
-                    renderScene(0);
-                    renderActiveSceneEditor();
-                    if (typeof showStudioToast === 'function') {
-                        showStudioToast('🎬 ¡Clip listo! Presiona ▶ Play o 🔴 Grabar', 4500);
-                    }
-                }, 450);
+                await showGeneratedClip(validGeneratedConfig, { presenter, motionStyle, cinematic, aspectRatio, brand,
+                    domain, topic, subStyle, step3, creds: getAzureClientPayload() });
             } catch (err) {
                 console.error('Error con Gemini API:', err);
-                step1.innerHTML = `<span>❌</span> ${err.message}`;
+                step1.textContent = err.message;
                 alert(`❌ Error al generar con Gemini:\n${err.message}\n\nVerifica tu clave API en "🔑 Claves API" o en aistudio.google.com.`);
                 loadingBox.classList.add('hidden');
                 btn.disabled = false;

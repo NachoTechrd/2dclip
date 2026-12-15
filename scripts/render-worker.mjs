@@ -8,6 +8,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { renderEditorial } from './render-editorial.mjs';
 
 const require = createRequire(import.meta.url);
 const cloudinary = require('cloudinary').v2;
@@ -150,14 +151,20 @@ async function main() {
     jobId,
     callbackUrl,
     callbackSecret = process.env.VIDEO_WORKER_SECRET || '',
-    aspectRatio = '9:16',
     storyboard,
+    aspectRatio = storyboard?.aspectRatio || '9:16',
     voiceUrls = [],
     durationsMs = [],
   } = payload;
 
-  const isSquare = aspectRatio === '1:1';
-  const videoSize = isSquare ? { width: 1080, height: 1080 } : { width: 1080, height: 1920 };
+  const videoFormats = {
+    '9:16': { width: 1080, height: 1920 },
+    '1:1': { width: 1080, height: 1080 },
+    '16:9': { width: 1920, height: 1080 },
+    '4:5': { width: 1080, height: 1350 },
+  };
+  const format = String(aspectRatio).replace('-', ':');
+  const videoSize = Object.hasOwn(videoFormats, format) ? videoFormats[format] : videoFormats['9:16'];
   const viewport = { ...videoSize };
 
   const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), '2dclip-worker-'));
@@ -193,10 +200,12 @@ async function main() {
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
     });
 
+    const frameMode = storyboard.motionStyle === 'editorial' &&
+      storyboard.scenes.every(require('../js/reel-motion.js').supports);
     const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 1,
-      recordVideo: {
+      recordVideo: frameMode ? undefined : {
         dir: tmpDir,
         size: videoSize,
       },
@@ -208,24 +217,25 @@ async function main() {
     await page.goto(renderUrl, { waitUntil: 'networkidle', timeout: 45000 });
     await page.evaluate(async (cfg) => {
       await window.__2DCLIP_HEADLESS__.loadProject(cfg);
-    }, { ...storyboard, aspectRatio });
+    }, { ...storyboard, aspectRatio: format });
 
     const playStartWallMs = Date.now();
-    const trimStartSec = Math.max(0, (playStartWallMs - recStartWallMs) / 1000);
+    const trimStartSec = frameMode ? 0 : Math.max(0, (playStartWallMs - recStartWallMs) / 1000);
 
-    const sequenceResult = await page.evaluate(async (durs) => {
+    const editorialPath = path.join(tmpDir, 'editorial.mp4');
+    const sequenceResult = frameMode ? await renderEditorial(page, durationsMs, editorialPath) : await page.evaluate(async (durs) => {
       return await window.__2DCLIP_HEADLESS__.playEntireSequence(durs);
     }, durationsMs);
 
     const videoObj = page.video();
     await context.close();
-    const rawWebmPath = await videoObj.path();
+    const rawVideoPath = frameMode ? editorialPath : await videoObj.path();
 
     await browser.close();
     browser = null;
 
     // 4. Armar audio exacto (Voz + SFX) + recorte preciso + encode MP4 H.264 1080p
-    const totalSec = Math.max(4, Number((sequenceResult.totalMs / 1000).toFixed(2)));
+    const totalSec = sequenceResult.totalMs / 1000;
     const marks = Array.isArray(sequenceResult.marks) ? sequenceResult.marks : [];
 
     const audioInputs = [];
@@ -248,12 +258,12 @@ async function main() {
     scenes.forEach((sc, idx) => {
       const mark = marks.find((m) => m.sceneIndex === idx);
       const baseMs = Math.max(0, Math.round(mark?.startMs || idx * 4000));
-      const durMs = Math.max(2500, Math.round(mark?.durationMs || 4200));
+      const [entry, reveal, finish] = mark?.beatOffsetsMs || [0, 1344, 2688];
 
       const sfxEvents = [
-        { raw: sc?.sfx, atMs: baseMs, vol: 0.28 },
-        { raw: sc?.sfxBeat2, atMs: baseMs + Math.round(durMs * 0.34), vol: 0.22 },
-        { raw: sc?.sfxBeat3, atMs: baseMs + Math.round(durMs * 0.67), vol: 0.22 },
+        { raw: sc?.sfx, atMs: baseMs + entry, vol: 0.25 },
+        { raw: sc?.sfxBeat2, atMs: baseMs + reveal, vol: 0.18 },
+        { raw: sc?.sfxBeat3, atMs: baseMs + finish, vol: 0.18 },
       ];
 
       sfxEvents.forEach((ev, evIdx) => {
@@ -275,7 +285,7 @@ async function main() {
       '-ss',
       trimStartSec.toFixed(3),
       '-i',
-      rawWebmPath,
+      rawVideoPath,
     ];
 
     audioInputs.forEach((aPath) => {
@@ -284,7 +294,7 @@ async function main() {
 
     if (mixLabels.length > 0) {
       filterParts.push(
-        `${mixLabels.join('')}amix=inputs=${mixLabels.length}:duration=longest:normalize=0,apad=whole_dur=${totalSec}[aout]`
+        `${mixLabels.join('')}amix=inputs=${mixLabels.length}:duration=longest:normalize=0,alimiter=limit=0.92:level=false:latency=true,apad=whole_dur=${totalSec}[aout]`
       );
       ffmpegArgs.push(
         '-filter_complex',
@@ -302,17 +312,20 @@ async function main() {
       ffmpegArgs.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100', '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '128k');
     }
 
-    ffmpegArgs.push(
+    if (frameMode) ffmpegArgs.push('-c:v', 'copy');
+    else ffmpegArgs.push(
       '-c:v',
       'libx264',
       '-preset',
       'fast',
       '-crf',
-      '21',
+      '18',
       '-pix_fmt',
       'yuv420p',
       '-r',
       '30',
+    );
+    ffmpegArgs.push(
       '-t',
       totalSec.toFixed(2),
       '-movflags',

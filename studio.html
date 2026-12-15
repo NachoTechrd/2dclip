@@ -3,10 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NACHOTECH // 2D CLOUD STORY ENGINE v5.0 PRO (ElevenLabs & 33 Plantillas 9:16)</title>
+    <title>2DClip · Estudio de historias</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/editorial-motion.css" />
+    <link rel="stylesheet" href="/css/cinematic-motion.css" />
+    <link rel="stylesheet" href="/css/figure-shots.css" />
+    <link rel="stylesheet" href="/css/presenter.css" />
+    <link rel="stylesheet" href="/css/story-shots.css" />
     <script src="/assets_catalogo.js"></script>
     <script src="assets_catalogo.js"></script>
     <script src="/js/data-catalog-fallback.js"></script>
@@ -86,52 +92,7 @@
         <!-- Unified Story Template Selector -->
         <div class="flex items-center gap-1.5 bg-[#0f1626] p-1 rounded-xl border border-slate-800/90 shrink-0">
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 pl-2 pr-1 whitespace-nowrap">Plantilla:</span>
-            <select id="header-template-select" onchange="if(this.value) loadTemplate(this.value)" class="bg-slate-900 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-white outline-none max-w-[230px] cursor-pointer">
-                <optgroup label="🧠 Retos & Psicología Viral">
-                    <option value="atom_brazos">🦅 Truco Brazos (Kohnstamm)</option>
-                    <option value="reto_dedo_mesa">🖐️ Reto Dedo Anular</option>
-                    <option value="reto_pie_reloj">🔄 Cortocircuito Pie & Número 6</option>
-                    <option value="reto_punto_ciego">👁️ Tu Punto Ciego Real</option>
-                    <option value="curiosidad_bostezo">🥱 Contagio del Bostezo</option>
-                    <option value="curiosidad_dejavu">🌀 El Glitch del Déjà Vu</option>
-                </optgroup>
-                <optgroup label="🧪 Ciencia & Mitos Destruidos">
-                    <option value="mito_5_segundos">🦠 Mito 5 Segundos (Bacterias)</option>
-                    <option value="mito_cerebro_10">🧠 Mito del 10% del Cerebro</option>
-                    <option value="atom_sal">🌊 Por Qué el Mar Tiene Sal</option>
-                    <option value="atom_coco">🥥 Cómo Llega el Agua al Coco</option>
-                    <option value="atom_avion">✈️ Cómo Vuela un Avión de 400T</option>
-                    <option value="atom_sueno_comer">🥱 Por Qué da Sueño al Comer</option>
-                    <option value="atom_placebo">💊 El Poder del Efecto Placebo</option>
-                    <option value="atom_tiempo_edad">⏳ Por Qué el Tiempo Vuela</option>
-                </optgroup>
-                <optgroup label="🤖 IA, Tech & Hardware">
-                    <option value="atom_como_ia">🧠 Cómo Piensa la IA en Realidad</option>
-                    <option value="atom_videos_ia">🎬 Haz Videos 2D con IA en Segundos</option>
-                    <option value="atom_internet">🌊 Cables Submarinos de Internet</option>
-                    <option value="atom_telefono">📱 Ondas Invisibles del Celular</option>
-                    <option value="nt_arroz_mito">🚨 El Mito del Arroz (Microsoldadura)</option>
-                    <option value="nt_carga_nocturna">🔌 Cargador Falso Daña el IC</option>
-                    <option value="nt_pantalla_fantasma">👻 Solución al Toque Fantasma</option>
-                    <option value="nt_desbloqueo_gsm">🔓 Desbloqueo Seguro Servidor GSM</option>
-                    <option value="historia_primer_celular">🧱 1er Celular de 1983 (DynaTAC)</option>
-                    <option value="historia_primer_computador">🖥️ ENIAC y el 1er Bug Real</option>
-                </optgroup>
-                <optgroup label="💰 Dinero, Ventas & SaaS">
-                    <option value="atom_mintieron">💍 El Engaño de los Diamantes</option>
-                    <option value="atom_ricos_dinero">💰 Flujo del Dinero y Activos</option>
-                    <option value="caso_baninter_crisis">🏦 Caso Baninter (Historia RD)</option>
-                    <option value="nakkio">🤖 Nakkio IA 24/7 (WhatsApp)</option>
-                    <option value="nakkio_embudo_3am">🌙 Ventas Automáticas a las 2 AM</option>
-                    <option value="nakkio_seguimiento">📊 Rescate de Clientes Sin Responder</option>
-                    <option value="posent">🏪 PosentRD (Caja & Facturación)</option>
-                    <option value="posent_inventario_vivo">📦 Control de Inventario en Tiempo Real</option>
-                    <option value="ntradar">📡 NTRadar + Desarrollo Web</option>
-                    <option value="nt_clonar_sistema">💻 Sistemas Web a Medida NTDESWEB</option>
-                    <option value="atom_tutorial_3pasos">🚀 Tutorial Viral en 3 Pasos</option>
-                    <option value="atom_iceberg_secreto">🧊 El Iceberg del Éxito Oculto</option>
-                </optgroup>
-            </select>
+            <select id="header-template-select" onchange="if(this.value) loadTemplate(this.value)" class="bg-slate-900 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-white outline-none max-w-[230px] cursor-pointer"></select>
             <button onclick="openTemplateGalleryModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition bg-indigo-600/25 hover:bg-indigo-600/45 text-indigo-300 border border-indigo-500/40 flex items-center gap-1 whitespace-nowrap">
                 <span>📚</span> Galería
             </button>
@@ -285,9 +246,7 @@
 
     <!-- MOBILE UNIFIED TEMPLATE SELECTOR BAR (Friendly 1-line selector instead of 36 tiny buttons) -->
     <div id="mobile-templates-bar" class="lg:hidden bg-[#090d18] border-b border-slate-800/80 px-2.5 py-1.5 flex items-center gap-2 z-30">
-        <select id="mobile-template-select" onchange="if(this.value) loadTemplate(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white outline-none">
-            <option value="atom_brazos">🦅 Truco Brazos (Kohnstamm)</option>
-        </select>
+        <select id="mobile-template-select" onchange="if(this.value) loadTemplate(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white outline-none"></select>
         <button onclick="openTemplateGalleryModal()" class="px-3 py-1.5 rounded-xl text-[11px] font-black bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 flex items-center gap-1 shrink-0 whitespace-nowrap">
             <span>📚</span> Galería
         </button>
@@ -353,10 +312,11 @@
                     <div id="environment-backdrop-layer" class="absolute inset-0 w-full h-full"></div>
                     <!-- Custom Image Layer -->
                     <img id="custom-bg-image-layer" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover opacity-85" />
+                    <video id="stage-clip-video" class="hidden" muted playsinline preload="auto" aria-hidden="true"></video>
                     <!-- Sunburst Effect -->
                     <div class="sunburst"></div>
                     <!-- Vignette Overlay -->
-                    <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/85 pointer-events-none"></div>
+                    <div class="absolute inset-0 stage-vignette bg-gradient-to-b from-black/75 via-transparent to-black/85 pointer-events-none"></div>
                     <!-- Ambient Glow Orbs -->
                     <div id="ambient-orbs-layer" class="absolute inset-0 pointer-events-none"></div>
                     <!-- Center Vector Actor / Dynamic Illustration -->
@@ -379,15 +339,16 @@
             <div id="stage-beat-flash" class="absolute inset-0 pointer-events-none opacity-0 z-25" style="background: radial-gradient(circle at center, rgba(255,255,255,0.85) 0%, rgba(56,189,248,0.35) 45%, transparent 75%);"></div>
 
                 <!-- LAYER 2: TOP PROGRESS + GIANT HOOK HEADLINE -->
-                <div class="relative z-20 space-y-2">
+                <div class="stage-top relative z-20 space-y-2">
                     <div id="scene-progress-bars" class="flex gap-1.5 w-full"></div>
-                    <div class="flex items-center justify-between px-0.5">
+                    <div class="stage-brand-line flex items-center justify-between px-0.5">
                         <span id="stage-top-domain" class="px-2.5 py-0.5 rounded-full bg-black/60 border border-white/15 backdrop-blur-md text-[10px] font-extrabold text-amber-300 font-mono-code tracking-tight">
                             🌐 nachotechrd
                         </span>
-                        <span id="stage-top-tag" class="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md text-[10px] font-black uppercase tracking-wider text-white">
-                            @nachotechrd
-                        </span>
+                        <div class="stage-brand-group flex items-center gap-1.5">
+                            <img id="stage-brand-logo" alt="" class="hidden w-5 h-5 rounded-full object-cover" />
+                            <span id="stage-top-tag" class="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md text-[10px] font-black uppercase tracking-wider text-white">@nachotechrd</span>
+                        </div>
                     </div>
 
                     <!-- Proyecto Atom Giant Top 2-Tone Headline -->
@@ -402,15 +363,15 @@
                 </div>
 
                 <!-- LAYER 3: BOTTOM SAFE ZONE (RIBBON + WATERMARK) -->
-                <div class="relative z-20 mt-auto space-y-2 pb-0.5">
+                <div class="stage-footer relative z-20 mt-auto space-y-2 pb-0.5">
                     <!-- Action Ribbon + Corner Badge -->
-                    <div class="flex items-center justify-between gap-2 min-h-[36px]">
+                    <div class="stage-footer-actions flex items-center justify-between gap-2 min-h-[36px]">
                         <div id="bottom-ribbon-container" class="flex-1"></div>
                         <div id="corner-timer-badge"></div>
                     </div>
 
                     <!-- Watermark & Counter -->
-                    <div class="flex items-center justify-between text-[11px] font-extrabold text-white/80 pt-1.5 border-t border-white/15">
+                    <div class="stage-footer-meta flex items-center justify-between text-[11px] font-extrabold text-white/80 pt-1.5 border-t border-white/15">
                         <div class="flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                             <span id="brand-watermark" class="tracking-wide">@nachotechrd</span>
@@ -505,12 +466,21 @@
                         <input id="input-price-tag" type="text" value="SÍGUEME HOY" oninput="updateGlobalBrand()" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs font-extrabold text-emerald-400 focus:outline-none focus:border-amber-400">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Estilo de Subtítulos</label>
+                        <label for="input-motion-style" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Estilo del video</label>
+                        <select id="input-motion-style" onchange="updateMotionStyle(this.value)" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white">
+                            <option value="editorial">Editorial animado</option>
+                            <option value="cinematic">Cinemático</option>
+                            <option value="classic">Clásico</option>
+                        </select>
+                    </div>
+                    <div id="classic-subtitle-settings" class="hidden">
+                        <label for="input-highlight-style" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Estilo de Subtítulos</label>
                         <select id="input-highlight-style" onchange="updateHighlightStyle(this.value)" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white focus:outline-none focus:border-amber-400">
                             <option value="hl-pill">🟨 Amarillo Impacto (Atom)</option>
                             <option value="hl-tiktok-green">🟩 TikTok Green Pop (Reel)</option>
                             <option value="hl-mrbeast">🦁 MrBeast Explosivo</option>
-                            <option value="hl-box">🟦 Caja Vectorial Hormozi</option>
+                            <option value="hl-box">🟦 Caja Selección Edits / Figma</option>
+                            <option value="hl-scope-amber">🟧 Mira Laboratorio Ámbar (PRO)</option>
                             <option value="hl-clean-white">🤍 Píldora Blanca Minimal</option>
                             <option value="hl-red-alert">🚨 Alerta Roja / Peligro</option>
                             <option value="hl-purple-neon">💜 Púrpura Cyber Neón</option>
@@ -1131,7 +1101,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
 
     <!-- MODAL GEMINI IA: 1 FRASE ➔ REEL COMPLETO CON ORTOGRAFÍA PERFECTA -->
     <div id="gemini-generator-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="bg-[#0b1120] border-2 border-cyan-500/60 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 relative overflow-hidden">
+        <div class="bg-[#0b1120] border-2 border-cyan-500/60 rounded-3xl max-w-xl w-full p-4 sm:p-6 shadow-2xl space-y-4 relative max-h-[92dvh] overflow-y-auto">
             <!-- Glowing background aura -->
             <div class="absolute -top-20 -right-20 w-52 h-52 bg-purple-600/30 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute -bottom-20 -left-20 w-52 h-52 bg-cyan-600/30 rounded-full blur-3xl pointer-events-none"></div>
@@ -1174,17 +1144,17 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                         </button>
                     </div>
                 </div>
-                <div class="space-y-1.5 pt-0.5">
+            </div>
+                <div class="space-y-1.5 pt-0.5 relative z-10">
                     <label class="flex items-center gap-2 text-[11px] font-bold text-slate-200 cursor-pointer">
                         <input id="azure-auto-images-toggle" type="checkbox" checked class="accent-sky-400 rounded w-3.5 h-3.5">
-                        <span>🎨 Arte Híbrido Inteligente (usa SVGs 2.5D + genera 1-2 fondos con <strong class="text-sky-300">gpt-image-2</strong>)</span>
+                        <span>Generar imágenes con IA · En Editorial se usa un fondo temático para todo el clip</span>
                     </label>
                     <label class="flex items-center gap-2 text-[11px] font-bold text-slate-200 cursor-pointer">
                         <input id="azure-auto-voice-toggle" type="checkbox" checked class="accent-emerald-400 rounded w-3.5 h-3.5">
-                        <span>🎙️ Auto-Narrar Voz al terminar (clip 100% listo para grabar)</span>
+                        <span>Narrar las escenas automáticamente</span>
                     </label>
                 </div>
-            </div>
 
             <!-- API KEY FIELD (With Auto-Save) -->
             <div id="gemini-key-config-box" class="hidden bg-slate-900/95 border border-slate-700/80 rounded-2xl p-3.5 space-y-2 relative z-10">
@@ -1244,11 +1214,20 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
             </div>
 
             <!-- CONFIGURATION GRID -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 relative z-10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 relative z-10">
+                <div>
+                    <label for="gemini-motion-style-select" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Modo Visual y Escenas</label>
+                    <select id="gemini-motion-style-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-cyan-300">
+                        <option value="editorial" selected>Editorial animado (chat, datos y procesos)</option>
+                        <option value="classic">Director híbrido (2.5D y SVG)</option>
+                        <option value="cinematic">Cinemático (planos e imágenes)</option>
+                        <option value="presenter">🧑‍🏫 Presentadora Animada</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Fórmula de Retención</label>
                     <select id="gemini-formula-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-amber-300">
-                        <option value="curiosidad_atom">🦅 Curiosidad Atom (Reto)</option>
+                        <option value="curiosidad_atom">🦅 Curiosidad Viral (Gancho + Dato)</option>
                         <option value="ventas_directas">💰 Dolor a Solución (Ventas)</option>
                         <option value="tutorial_3p">🚀 Tutorial 3 Pasos</option>
                         <option value="desmintiendo">❌ Desmintiendo Mitos</option>
@@ -1260,7 +1239,8 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                         <option value="hl-pill">🟨 Amarillo Atom</option>
                         <option value="hl-tiktok-green" selected>🟩 TikTok Green Pop</option>
                         <option value="hl-mrbeast">🦁 MrBeast Explosivo</option>
-                        <option value="hl-box">🟦 Caja Hormozi</option>
+                        <option value="hl-box">🟦 Caja Selección Edits</option>
+                        <option value="hl-scope-amber">🟧 Mira Laboratorio Ámbar</option>
                         <option value="hl-clean-white">🤍 Blanca Minimal</option>
                         <option value="hl-red-alert">🚨 Alerta Roja</option>
                         <option value="hl-purple-neon">💜 Púrpura Neón</option>
@@ -1321,583 +1301,21 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                     </div>
                     <div>
                         <h3 class="text-base font-black text-white leading-tight">
-                            Galería de Plantillas Virales
+                            Plantillas Director PRO & Historias
                         </h3>
-                        <p class="text-[11px] text-purple-300 font-bold">Historias comprobadas de alta retención listas en 1 clic</p>
+                        <p class="text-[11px] text-purple-300 font-bold">38 plantillas de negocio/curiosidad + 20 cortos ilustrados</p>
                     </div>
                 </div>
                 <button onclick="closeTemplateGalleryModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
             </div>
 
-            <!-- Template Cards Grid (Scrollable) -->
-            <div class="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs">
-                
-                                <!-- 0.1 Agua al Coco (Viral) -->
-                <div onclick="selectTemplateFromGallery('atom_coco')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-sky-500/10 border border-sky-500/20">🥥</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-sky-400 flex items-center gap-1.5">
-                                ¿Cómo Entra el Agua al Coco?
-                                <span class="text-[9px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Botánica Viral</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Cómo diablos entra el agua adentro de un coco sellado?". Ósmosis capilar y agua estéril.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-sky-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
+            <div id="story-template-gallery" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
 
-                <!-- 0.2 Cómo Funciona un Teléfono Móvil -->
-                <div onclick="selectTemplateFromGallery('atom_telefono')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20">📱</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-cyan-400 flex items-center gap-1.5">
-                                ¿Cómo Funciona un Teléfono Móvil?
-                                <span class="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Tecnología</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Cómo hablas al otro lado del mundo sin cables?". Ondas a 300,000 km/s y código binario.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-cyan-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
 
-                <!-- 0.3 Cómo Funciona el Internet (Cables Submarinos) -->
-                <div onclick="selectTemplateFromGallery('atom_internet')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">🌊</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-blue-400 flex items-center gap-1.5">
-                                ¿Cómo Funciona el Internet Realmente?
-                                <span class="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Infraestructura</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Te mintieron: el 99% del internet no está en satélites". Cables submarinos de fibra óptica.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-blue-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.4 Cómo Hacer Estos Videos 2D con IA -->
-                <div onclick="selectTemplateFromGallery('atom_videos_ia')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">🎬</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-emerald-400 flex items-center gap-1.5">
-                                Cómo Hacer Estos Videos 2D con IA
-                                <span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Meta-Viral</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Este formato exacto genera millones de vistas". Fórmula de retención, karaoke y guion IA.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-emerald-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.5 Cómo Vuela un Avión de 400 Toneladas -->
-                <div onclick="selectTemplateFromGallery('atom_avion')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-sky-500/10 border border-sky-500/20">✈️</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-sky-400 flex items-center gap-1.5">
-                                ¿Cómo Vuela un Avión de 400 Toneladas?
-                                <span class="text-[9px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Física Real</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Cómo flota una mole de acero como si fuera pluma?". Principio de Bernoulli y sustentación.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-sky-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.6 Por Qué el Tiempo Pasa Más Rápido al Envejecer -->
-                <div onclick="selectTemplateFromGallery('atom_tiempo_edad')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">⏳</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-amber-400 flex items-center gap-1.5">
-                                ¿Por Qué el Tiempo Pasa Más Rápido de Adulto?
-                                <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Neurología</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "De niño las vacaciones eran eternas; de adulto el año vuela". Proporción de Janet y memoria.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-amber-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.7 Por Qué los Ricos No Ahorran en Bancos -->
-                <div onclick="selectTemplateFromGallery('atom_ricos_dinero')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-yellow-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">💰</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-yellow-400 flex items-center gap-1.5">
-                                ¿Por Qué los Ricos No Ahorran en Bancos?
-                                <span class="text-[9px] bg-yellow-500/20 text-yellow-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Finanzas</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Los multimillonarios hacen lo contrario a tus padres". Inflación, activos y flujo constante.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-yellow-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.8 Por Qué Da Sueño Después de Comer Pesado -->
-                <div onclick="selectTemplateFromGallery('atom_sueno_comer')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">🥱</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-rose-400 flex items-center gap-1.5">
-                                ¿Por Qué Da Sueño al Comer Pesado?
-                                <span class="text-[9px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Biohacking</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Por qué tus párpados pesan una tonelada tras almorzar?". Picos de glucosa, insulina y triptófano.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-rose-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.9 Cómo Funciona la Inteligencia Artificial Realmente -->
-                <div onclick="selectTemplateFromGallery('atom_como_ia')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">🤖</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-purple-400 flex items-center gap-1.5">
-                                ¿Cómo Funciona la IA Realmente?
-                                <span class="text-[9px] bg-purple-500/20 text-purple-300 px-1.5 py-0.2 rounded font-mono-code font-bold">IA Fundamentos</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "No piensa como humano ni tiene conciencia". Matrices matemáticas y probabilidades de tokens.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-purple-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.10 El Misterio del Efecto Placebo -->
-                <div onclick="selectTemplateFromGallery('atom_placebo')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-pink-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-pink-500/10 border border-pink-500/20">💊</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-pink-400 flex items-center gap-1.5">
-                                El Misterio del Efecto Placebo
-                                <span class="text-[9px] bg-pink-500/20 text-pink-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Ciencia Médica</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Una pastilla de azúcar que cura dolores físicos reales". La farmacia química del cerebro.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-pink-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.11 Mito del Arroz (NachoTechRD) -->
-                <div onclick="selectTemplateFromGallery('nt_arroz_mito')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">🚨</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-rose-400 flex items-center gap-1.5">
-                                El Mito del Arroz en Celulares Mojados
-                                <span class="text-[9px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Hardware Tech</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Si se moja tu celular, meterlo en arroz lo condena a muerte". Corrosión y micro-soldadura.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-rose-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.12 Cargadores Falsos e IC -->
-                <div onclick="selectTemplateFromGallery('nt_carga_nocturna')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">🔌</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-amber-400 flex items-center gap-1.5">
-                                Carga Nocturna y Cables Falsos
-                                <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Diagnóstico IC</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Cargas tu celular toda la noche con cable genérico?". Picos de voltaje y Tristar dañado.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-amber-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.13 Toque Fantasma -->
-                <div onclick="selectTemplateFromGallery('nt_pantalla_fantasma')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20">👻</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-cyan-400 flex items-center gap-1.5">
-                                Pantalla Loca: El Toque Fantasma
-                                <span class="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Solución Real</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Tu celular abre apps solo y escribe sin tocarlo?". Malla capacitiva y test de líneas.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-cyan-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.14 Servidor GSM -->
-                <div onclick="selectTemplateFromGallery('nt_desbloqueo_gsm')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">🔓</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-emerald-400 flex items-center gap-1.5">
-                                Servidor GSM y Activaciones NachoTech
-                                <span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Servidor Activo</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Para técnicos de celulares que pierden horas esperando créditos". Activaciones 24/7 automáticas.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-emerald-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.15 Nakkio Ventas 2AM -->
-                <div onclick="selectTemplateFromGallery('nakkio_embudo_3am')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-green-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-green-500/10 border border-green-500/20">🌙</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-green-400 flex items-center gap-1.5">
-                                Nakkio: Ventas a las 2:00 AM en WhatsApp
-                                <span class="text-[9px] bg-green-500/20 text-green-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Ventas 24/7</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Un cliente te escribe en la madrugada listo para comprar". Respuestas en 2 segundos con IA.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-green-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.16 Nakkio Seguimiento -->
-                <div onclick="selectTemplateFromGallery('nakkio_seguimiento')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">📊</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-blue-400 flex items-center gap-1.5">
-                                El «Luego te Aviso» Mata el 80% de Ventas
-                                <span class="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded font-mono-code font-bold">CRM Inteligente</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "El 80% que dice 'luego te aviso' nunca vuelve". Seguimiento automático para recuperar clientes.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-blue-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.17 Posent Inventario Vivo -->
-                <div onclick="selectTemplateFromGallery('posent_inventario_vivo')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-yellow-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20">🏪</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-yellow-400 flex items-center gap-1.5">
-                                Posent PRO: Control de Inventario al Segundo
-                                <span class="text-[9px] bg-yellow-500/20 text-yellow-300 px-1.5 py-0.2 rounded font-mono-code font-bold">POSENT PRO</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Si tienes que ir al local para saber cuánto vendiste, tienes un autoempleo". Facturación y stock en vivo.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-yellow-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.18 Clonar Sistemas NTDESWEB -->
-                <div onclick="selectTemplateFromGallery('nt_clonar_sistema')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-sky-500/10 border border-sky-500/20">💻</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-sky-400 flex items-center gap-1.5">
-                                No Trabajes Más Horas: Construye Sistemas
-                                <span class="text-[9px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Arquitectura IA</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "La diferencia de un negocio que escala 10X es su software". Automatización y ecosistema NTDESWEB.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-sky-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.19 Reto Dedo Anular -->
-                <div onclick="selectTemplateFromGallery('reto_dedo_mesa')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-orange-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-orange-500/10 border border-orange-500/20">🖐️</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-orange-400 flex items-center gap-1.5">
-                                Reto Imposible: El Dedo Anular Pegado
-                                <span class="text-[9px] bg-orange-500/20 text-orange-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Reto Anatómico</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Dobla el dedo medio hacia adentro e intenta levantar el anular". Bloqueo del tendón extensor común.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-orange-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.20 Reto Pie y Número 6 -->
-                <div onclick="selectTemplateFromGallery('reto_pie_reloj')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-teal-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-teal-500/10 border border-teal-500/20">🔄</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-teal-400 flex items-center gap-1.5">
-                                Cortocircuito: Gira el Pie y Dibuja el 6
-                                <span class="text-[9px] bg-teal-500/20 text-teal-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Neurociencia</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Gira el pie como el reloj y dibuja un 6 con la mano". Interferencia del hemisferio izquierdo.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-teal-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.21 Punto Ciego -->
-                <div onclick="selectTemplateFromGallery('reto_punto_ciego')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20">👁️</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-indigo-400 flex items-center gap-1.5">
-                                El Punto Ciego de tus Propios Ojos
-                                <span class="text-[9px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Ilusión Real</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Tus ojos tienen un agujero ciego que tu cerebro rellena". Simulación biológica en tiempo real.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-indigo-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.22 Mito de los 5 Segundos -->
-                <div onclick="selectTemplateFromGallery('mito_5_segundos')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">🍕</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-rose-400 flex items-center gap-1.5">
-                                La Regla de los 5 Segundos es Falsa
-                                <span class="text-[9px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Mito Destruido</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Recoges la comida del piso antes de 5 segundos?". Bacterias transferidas en 10 milisegundos.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-rose-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.23 Mito del 10% del Cerebro -->
-                <div onclick="selectTemplateFromGallery('mito_cerebro_10')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">🧠</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-purple-400 flex items-center gap-1.5">
-                                ¿Solo Usamos el 10% del Cerebro?
-                                <span class="text-[9px] bg-purple-500/20 text-purple-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Neurociencia</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "El mito de Hollywood de que el 90% está dormido". Escáner fMRI del 100% y sinapsis activa.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-purple-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.24 Contagio del Bostezo -->
-                <div onclick="selectTemplateFromGallery('curiosidad_bostezo')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">🥱</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-amber-400 flex items-center gap-1.5">
-                                Por Qué es Tan Contagioso el Bostezo
-                                <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Biología Real</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Vas a sentir ganas de bostezar en 20 segundos". El radiador cerebral y las neuronas espejo.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-amber-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 0.25 Por Qué da Déjà Vu -->
-                <div onclick="selectTemplateFromGallery('curiosidad_dejavu')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20">🌀</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-cyan-400 flex items-center gap-1.5">
-                                El Misterio del Déjà Vu en tu Cerebro
-                                <span class="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Glitch Mental</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "¿Sientes con total certeza que ya lo habías vivido?". Desfase en el hipocampo y memoria sana.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-cyan-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-<!-- 1. Truco Brazos -->
-                <div onclick="selectTemplateFromGallery('atom_brazos')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">🦅</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-amber-400 flex items-center gap-1.5">
-                                Truco de los Brazos (Estilo Proyecto Atom)
-                                <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Reto 30s</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Tu brazo va a subir solo". Curiosidad física y efecto kinestésico.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-amber-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 2. Sal del Mar -->
-                <div onclick="selectTemplateFromGallery('atom_sal')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20">🌊</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-cyan-400 flex items-center gap-1.5">
-                                ¿Por Qué el Mar Tiene Sal?
-                                <span class="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Ciencia Atom</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Por qué no se acaba la sal del mar". Explicación de lluvia, rocas y magma.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-cyan-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 3. Te Mintieron -->
-                <div onclick="selectTemplateFromGallery('atom_mintieron')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">💍</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-rose-400 flex items-center gap-1.5">
-                                Te Mintieron: El Engaño de los Diamantes
-                                <span class="text-[9px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Desmintiendo</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "No son raros ni escasos". Cómo el marketing inventó la escasez.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-rose-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 4. Nakkio IA -->
-                <div onclick="selectTemplateFromGallery('nakkio')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">🤖</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-emerald-400 flex items-center gap-1.5">
-                                Nakkio IA 24/7 (Ventas por WhatsApp)
-                                <span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Ventas & Leads</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "Cómo vender a las 11 PM durmiendo". Chat en vivo y conversión.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-emerald-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 5. Posent POS -->
-                <div onclick="selectTemplateFromGallery('posent')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">🏪</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-blue-400 flex items-center gap-1.5">
-                                PosentRD (Punto de Venta & Caja)
-                                <span class="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Negocios</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Gancho: "El error en caja que te cuesta miles". Terminal con escáner láser.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-blue-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 6. NTRadar -->
-                <div onclick="selectTemplateFromGallery('ntradar')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">📡</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-purple-400 flex items-center gap-1.5">
-                                NTRadar (Google Places + Gemini IA)
-                                <span class="text-[9px] bg-purple-500/20 text-purple-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Prospección B2B</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Búsqueda con Google Places API + Auditoría con Gemini IA y mini informe con botón de WhatsApp.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-purple-500 group-hover:text-white font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 7. Tutorial 3 Pasos -->
-                <div onclick="selectTemplateFromGallery('atom_tutorial_3pasos')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-orange-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-orange-500/10 border border-orange-500/20">🚀</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-orange-400 flex items-center gap-1.5">
-                                Tutorial Rápido en 3 Pasos
-                                <span class="text-[9px] bg-orange-500/20 text-orange-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Educativo</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Fórmula paso a paso de alta retención para enseñar cualquier habilidad.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-orange-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-                <!-- 8. Iceberg Oculto -->
-                <div onclick="selectTemplateFromGallery('atom_iceberg_secreto')" class="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-teal-500/50 cursor-pointer transition flex items-center justify-between gap-3 group">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl p-2 rounded-xl bg-teal-500/10 border border-teal-500/20">🧊</span>
-                        <div>
-                            <div class="font-black text-white group-hover:text-teal-400 flex items-center gap-1.5">
-                                El Secreto Oculto (Efecto Iceberg)
-                                <span class="text-[9px] bg-teal-500/20 text-teal-300 px-1.5 py-0.2 rounded font-mono-code font-bold">Misterio</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 leading-snug">Lo que la gente ve arriba vs la realidad oculta bajo el agua.</p>
-                        </div>
-                    </div>
-                    <button class="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-teal-500 group-hover:text-slate-950 font-black text-[11px] text-slate-300 transition whitespace-nowrap">
-                        Usar ➔
-                    </button>
-                </div>
-
-            </div>
-
+            <a href="/historias" class="text-sm font-bold text-amber-300">Ver los cortos terminados ↗</a>
             <!-- Bottom Action -->
             <div class="border-t border-slate-800 pt-3 flex items-center justify-between gap-2 flex-shrink-0">
-                <button onclick="closeTemplateGalleryModal(); openTemplateGeneratorModal();" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs flex items-center gap-1.5 shadow">
+                <button onclick="closeTemplateGalleryModal(); openGeminiModal();" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs flex items-center gap-1.5 shadow">
                     <span>🪄</span> Generar Nueva con IA
                 </button>
                 <button onclick="closeTemplateGalleryModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
@@ -2154,9 +1572,16 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
     </div>
 
     <!-- MODULAR STUDIO SCRIPTS (EXACT DEPENDENCY ORDER) -->
+    <script src="/js/story-objects.js"></script>
+    <script src="/js/story-shots.js"></script>
     <script src="/js/templates-data.js"></script>
     <script src="/js/audio-engine.js"></script>
     <script src="/js/stage-graphics.js"></script>
+    <script src="/js/presenter.js"></script>
+    <script src="/js/figure-shots.js"></script>
+    <script src="/js/editorial-motion.js"></script>
+    <script src="/js/reel-motion.js"></script>
+    <script src="/js/reel-graphics.js"></script>
     <script src="/js/stage-renderer.js"></script>
     <script src="/js/timeline-editor.js"></script>
     <script src="/js/recording-export.js"></script>

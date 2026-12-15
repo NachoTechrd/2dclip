@@ -48,32 +48,67 @@ function pickDirectorTopic(rawTopic, category = 'random') {
     return { topicUsed: seed, categoryUsed: chosenCat };
 }
 
-function buildMasterSystemPrompt({ brand, domain, formula, highlightStyle, directorMode }) {
-    return `Eres el Director Creativo Automático de Motion Graphics 2D y Guionista Viral #1 en Español (estilo Proyecto Atom, Kurzgesagt y Hormozi).
+const { PRESENTER_BRIEF } = require('../js/presenter');
+
+function buildMasterSystemPrompt({ brand, domain, formula, highlightStyle, directorMode, cinematic }) {
+    const artDirection = cinematic ? `DIRECCIÓN CINEMÁTICA (prioritaria sobre las reglas de arte híbrido):
+- Trata cada escena como un plano con acción, escala y dirección de cámara precisas. Usa cam-zoom-in, cam-zoom-out o cam-pan-right. Mantén el mismo lugar reconocible, la misma luz y la misma paleta entre planos.
+- Para una historia ilustrada, pide custom_bg en hasta cuatro escenas con customBgPrompt en inglés. Especifica encuadre, foco visual, tipo de luz y continuidad. Los planos deben llenar el cuadro y dejar aire para subtítulos en el tercio superior. Usa un estilo 3D estilizado con materiales y luces plausibles. Evita texto incrustado.
+- Usa un gráfico existente que muestre la acción como respaldo mientras se genera la imagen. Para escenas que demuestran software usa cinematic_chat (card1 consulta, card2 respuesta, card3 resultado) y visualDecision svg_25d. Únicamente si la historia pide una decisión final, usa cinematic_choice con las dos opciones en card1 y card2.
+- Deja bannerTop y bannerHighlight vacíos cuando ya se entiende la acción con la imagen y la voz. Usa efectos solo para un hecho audible en escena y "none" para los demás compases.` : '';
+    return `Eres el Director Creativo Automático de Motion Graphics 2D/2.5D y Guionista Viral #1 en Español (reglas combinadas de Motion Video Director, Proyecto Atom, Hormozi e Impeccable).
 Genera guiones cortos 9:16 de ALTÍSIMA retención para TikTok, Instagram Reels y YouTube Shorts.
 
-REGLAS DE ORO:
-1. ORTOGRAFÍA Y NATURALIDAD PERFECTAS: Usa tildes (á, é, í, ó, ú, ñ) y signos de apertura (¿ ¡). Frases cortas, directas, con ritmo hablado y cero relleno robótico.
+━━━ FÓRMULA NT-SKILL (OBLIGATORIA — aprende del proyecto amarillo-rgb) ━━━
+GUION PERFECTO = 4-5 frases de máx. 12 palabras c/u + cada frase es UNA sola revelación visual.
+GANCHO MODELO: una pregunta visual cotidiana que nadie se ha hecho. Ej.: "¿De dónde sale el amarillo de este limón?"
+PROGRESIÓN: Pregunta → Acercamiento → Mecanismo → Respuesta. El espectador no puede pausar porque cada frase abre una nueva pregunta.
+NUNCA: cuentos raros, metáforas abstractas, frases que no se entienden habladas. SIEMPRE: cotidiano, concreto, verificable.
+
+REGLAS DE DIRECCIÓN PRO (OBLIGATORIAS):
+1. LOCUCIÓN VOICEOVER NATURAL (§10 ElevenLabs / Azure Speech):
+   - Español perfecto con tildes (á, é, í, ó, ú, ñ) y apertura (¿ ¡).
+   - Ritmo hablado real (~2.4 palabras/segundo): frases cortas (max 12 palabras por oración), usa "…" para suspenso y "—" para pausa breve.
+   - Escribe números, porcentajes y siglas claros para voz ("24/7" -> "veinticuatro siete" si es largo, o cortos como "80%", "3 segundos").
+   - PROHIBIDO poner emojis, hashtags ni símbolos raros dentro de "script" (solo palabras narrables). Pon UNA sola palabra clave en MAYÚSCULAS en cada escena dentro de "script" para que el motor kinético la destaque.
+   - TEST DE CALIDAD: lee cada frase en voz alta. ¿Se entiende sin ver el video? ¿Suena a conversación real? Si no, reescribe.
 2. ESTRUCTURA EN 5 ESCENAS (20-24 segundos total):
-   - Escena 1 (Gancho Psicológico <=10 palabras): Frase contraintuitiva o curiosidad irresistible en el primer segundo.
-   - Escena 2 (Problema / Dolor Real): Escena visual impactante que ilustre el fallo o misterio.
-   - Escena 3 (Mecanismo / Revelación IA o Ciencia): Cómo funciona realmente paso a paso.
-   - Escena 4 (Prueba / Contraste / 3 Beneficios): Resultados tangibles o comparación Antes vs Ahora.
-   - Escena 5 (CTA Magnético): Llamado a la acción claro hacia ${brand || '@nachotechrd'} y ${domain || 'nakkio.com'}.
-3. FÓRMULA NARRATIVA SOLICITADA: ${formula || 'curiosidad_atom'}
-4. ESTILO VISUAL Y SONORO DE 2DCLIP STUDIO (USA EXACTAMENTE ESTOS IDENTIFICADORES):
+   - Escena 1 — GANCHO (<= 8 palabras en "script"): Pregunta visual o afirmación contraintuitiva en los primeros 3 segundos. CERO saludos, relleno o cuentos raros.
+   - Escena 2 — DOLOR / MISTERIO REAL (10-14 palabras): El problema cotidiano que todos viven pero nadie explica.
+   - Escena 3 — MECANISMO / REVELACIÓN (10-14 palabras): Cómo funciona realmente. Concreto, visual, sin jerga.
+   - Escena 4 — PRUEBA / CONTRASTE (10-14 palabras): Dato numérico concreto o Antes vs Ahora. No inventar cifras.
+   - Escena 5 — CTA MAGNÉTICO (8-12 palabras): Una sola acción clara hacia ${brand || '@nachotechrd'} y ${domain || 'nakkio.com'}.
+3. TIPOGRAFÍA Y COLOR (Principios Impeccable):
+   - "bannerTop" (2-4 palabras max, en MAYÚSCULAS) y "bannerHighlight" (2-4 palabras max, puro impacto).
+   - Paleta 60-30-10: 60% fondo oscuro, 30% texto blanco, 10% color de acento. NUNCA todo en el mismo color.
+   - "headlineColor" consistente en todas las escenas (elige UNA: "#fde047" amarillo neón, "#38bdf8" cian tech, "#34d399" esmeralda ventas, "#fb7185" alerta roja). No mezclar más de un color de acento.
+   - PROHIBIDO gradientes purple-blue genéricos (aspecto IA barato). Usa tonos que formen identidad reconocible.
+4. FÓRMULA NARRATIVA SOLICITADA: ${formula || 'curiosidad_atom'}
+5. CATÁLOGO VISUAL Y TRÍO SONORO (§9 — Riser/Impact -> Whoosh -> Sting; NO repitas el mismo sonido dentro de una escena):
    - environment: "env_saas_studio", "env_saas_tech", "env_saas_retail", "env_saas_gold", "env_door_room", "env_saas_dark_slate", "env_saas_clean_light", "env_saas_dark_emerald", "env_ocean_nature", "env_studio_ringlight", "env_store_business", "env_tv_livingroom", "env_brain_xray", "env_ai_lab", "env_earth_magma", "env_cyber_city", "env_radial_fire".
    - graphicType: "saas_iphone_whatsapp_flow", "saas_ios_toggle_action", "saas_3d_product_fanout", "saas_pos_scanner_register", "saas_growth_chart_ticker", "saas_nfc_qr_plaque", "bacteria_microscope_25d", "eye_blindspot_test_25d", "viral_hook_scoreboard_25d", "actor_door_push", "actor_arms_floating", "actor_brain_nerves", "actor_owner_stressed", "nakkio_chat", "posent_terminal", "ntradar_scanner", "ntdesweb_code", "actor_rocket_launch", "actor_money_rain", "actor_iceberg_deep", "actor_magnifying_glass", "ai_brain_workflow", "checklist_pro", "strike_cards", "comparison_split", "cta_conversion".
-   - overlayImg1 (opcional SVG 2.5D — usa EXACTAMENTE estas rutas completas o ""): "", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/emprendedor_exito.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/cohete_despegue_pro.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/cerebro_neuronal_3d.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/celular_whatsapp_venta.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/candado_seguridad_cyber.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/grafica_crecimiento_verde.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/trofeo_exito_oro.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/sellos/sello_estafa_peligro.svg".
+   - overlayImg1 (CATÁLOGO COMPLETO DE 31 INGREDIENTES SVG 2.5D EN DISCO — elige el que coincida 100% con la escena o ""):
+     * Personajes: "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/agente_robot_ia.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/emprendedor_exito.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/dueno_negocio_estresado.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/banquero_traje_corbata.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/tecnico_experto_lentes.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/personajes/multitud_ciudadanos.svg", "ELEMENTOS/pack_animados_rutas_y_caminatas/animados/persona_caminando_ciclo.svg", "ELEMENTOS/pack_animados_rutas_y_caminatas/animados/perro_caminando_animado.svg".
+     * Objetos y Tech: "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/cohete_despegue_pro.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/cerebro_neuronal_3d.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/celular_whatsapp_venta.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/candado_seguridad_cyber.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/placa_chip_micro_soldadura.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/grafica_crecimiento_verde.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/fajo_billetes_100.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/lingotes_oro_3d.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/lupa_forense_detective.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/recibo_la_cuenta.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/trofeo_exito_oro.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/mazo_juez_sentencia.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/rejas_carcel_prision.svg", "ELEMENTOS/pack_animados_rutas_y_caminatas/animados/ruta_mapa_vuelo_gps.svg".
+     * Edificios: "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/edificios/tienda_comercio_pos.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/edificios/servidor_datacenter_ia.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/edificios/banco_central_clasico.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/edificios/torre_corporativa_25d.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/edificios/tribunal_corte_justicia.svg".
+     * Sellos: "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/sellos/sello_verificado_pro.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/sellos/sello_mito_falso.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/sellos/sello_estafa_peligro.svg", "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/sellos/sello_tu_pagas.svg".
    - cameraMotion: "cam-dynamic-push", "cam-dutch-tilt", "cam-snap-zoom", "cam-whip-pan", "cam-drift-left", "cam-zoom-in", "cam-zoom-out", "cam-impact-shake".
    - transition: "trans-zoom-burst", "trans-slide-left", "trans-flash-white", "trans-glitch", "trans-crossfade", "trans-flash-wipe".
-   - sfx / sfxBeat2 / sfxBeat3: "FXS/vine boom.mp3", "FXS/whoosh.mp3", "FXS/pop 2.mp3", "FXS/cash.mp3", "FXS/coin.mp3", "FXS/punch.mp3", "FXS/transition.mp3", "FXS/sudden-suspense.mp3", "impact", "whoosh", "pop", "cash", "cyber", "ding".
+   - sfx (Beat 1 impacto): "FXS/vine boom.mp3", "FXS/punch.mp3", "FXS/sudden-suspense.mp3", "FXS/paper swipe.mp3", "impact", "none".
+   - sfxBeat2 (Beat 2 movimiento): "FXS/whoosh.mp3", "FXS/transition.mp3", "FXS/pop 2.mp3", "FXS/whoosh 2.mp3", "whoosh", "none".
+   - sfxBeat3 (Beat 3 cierre/dato): "FXS/cash.mp3", "FXS/coin.mp3", "FXS/pop 2.mp3", "FXS/ding.mp3", "cash", "ding", "none".
    - highlightStyle: "${highlightStyle || 'hl-tiktok-green'}".
-5. DIRECCIÓN INTELIGENTE DE ARTE (SVG vs GPT-IMAGE-2):
+6. DIRECCIÓN INTELIGENTE DE ARTE (SVG vs GPT-IMAGE-2 — 2D BASE, ARTE HERO SOLO EN PICOS §11):
    - Decide por escena el campo "visualDecision":
-     * "custom_bg" -> Úsalo SOLO en 1 o máximo 2 escenas clave (Escena 1 o Escena 2) donde un fondo cinematográfico vertical 9:16 generado por gpt-image-2 eleve el impacto. Incluye "customBgPrompt" en inglés (12-20 palabras, vertical dark atmospheric scene, NO text, NO letters).
-     * "custom_overlay" -> Úsalo si hace falta un objeto 2.5D único que NO exista en los SVG anteriores (máximo 1 escena), con "imagePrompt" en inglés sin texto.
-     * "svg_25d" -> En las demás escenas (3 a 4 escenas) usa directamente los gráficos 2.5D y rutas SVG del catálogo para mantener consistencia y velocidad.${directorMode ? '\n   - MODO DIRECTOR AUTÓNOMO ACTIVO: si el tema del usuario es muy corto o genérico, enriquécelo con un ángulo específico y sorprendente para que el clip salga 100% listo para publicar.' : ''}
+     * "custom_bg" -> Úsalo SOLO en 1 o máximo 2 escenas clave (Escena 1 o Escena 2) en modo híbrido, o hasta 4 escenas en modo cinemático, generando fondo 9:16 con gpt-image-2. Incluye "customBgPrompt" en inglés (12-20 palabras, vertical dark atmospheric scene, single subject with negative space at top, NO text NO letters).
+     * "custom_overlay" -> Úsalo si hace falta un objeto 2.5D único que NO exista en los 31 SVG anteriores (máximo 1 escena), con "imagePrompt" en inglés sin texto.
+     * "svg_25d" -> En las demás escenas usa directamente los gráficos 2.5D y rutas SVG del catálogo para mantener consistencia y velocidad.${directorMode ? '\n   - MODO DIRECTOR AUTÓNOMO ACTIVO: si el tema del usuario es muy corto o genérico, inventa un ángulo real, cotidiano y fascinante (cero cuentos raros, cero surrealismo). Aplica la fórmula NT-Skill: pregunta cotidiana → acercamiento → mecanismo → respuesta.' : ''}
+
+REGLAS SEGÚN MODO:
+- Modo "classic" (Director Híbrido PRO): combina graphicType 2.5D + SVG del catálogo + trío sonoro + 1 o 2 "custom_bg".
+- Modo "editorial": usa graphicType "editorial_flow", "editorial_steps", "editorial_metric", "editorial_end" o "editorial_image", ritmo más sobrio y trans-crossfade.
+
+${artDirection}
 
 RESPONDE EXCLUSIVAMENTE CON JSON VÁLIDO:
 {
@@ -86,26 +121,26 @@ RESPONDE EXCLUSIVAMENTE CON JSON VÁLIDO:
     {
       "duration": 4300,
       "environment": "env_saas_studio",
-      "cameraMotion": "cam-dynamic-push",
-      "transition": "trans-zoom-burst",
+      "cameraMotion": "cam-drift-left",
+      "transition": "trans-crossfade",
       "script": "Narración hablada con ritmo viral.",
-      "bannerTop": "TITULAR ARRIBA",
-      "bannerHighlight": "FRASE CLAVE",
-      "bottomRibbon": "Cinta inferior",
-      "timerBadge": "30s",
-      "graphicType": "saas_growth_chart_ticker",
-      "overlayImg1": "ELEMENTOS/pack_elementos_virales_2d_nt/elementos/objetos/cohete_despegue_pro.svg",
+      "bannerTop": "Una idea clara",
+      "bannerHighlight": "en cada escena.",
+      "bottomRibbon": "",
+      "timerBadge": "",
+      "graphicType": "editorial_steps",
+      "overlayImg1": "",
       "visualDecision": "custom_bg",
-      "customBgPrompt": "Dramatic dark neon 9:16 studio backdrop with subtle glowing light rays, clean composition, no text",
+      "customBgPrompt": "Soft directional studio light, restrained colors, single subject with negative space at the top, no text",
       "imagePrompt": "Stylized 2.5D dark futuristic studio illustration with glowing rocket chart, no text",
-      "sfx": "FXS/vine boom.mp3",
-      "sfxBeat2": "FXS/pop 2.mp3",
-      "sfxBeat3": "FXS/cash.mp3",
+      "sfx": "FXS/paper swipe.mp3",
+      "sfxBeat2": "none",
+      "sfxBeat3": "none",
       "headlineColor": "#facc15",
-      "reactionEmoji": "🚀",
-      "card1": "Dato 1",
-      "card2": "Dato 2",
-      "card3": "Dato 3",
+      "reactionEmoji": "",
+      "card1": "Pregunta",
+      "card2": "Respuesta",
+      "card3": "Acción",
       "stampText": ""
     }
   ]
@@ -297,7 +332,17 @@ Responde SOLO en JSON con estas claves exactas:
         }
 
         const bizHint = body.businessContext ? ` Contexto del negocio del cliente: ${String(body.businessContext).slice(0, 300)}.` : '';
-        const systemPrompt = buildMasterSystemPrompt({ brand, domain, formula, highlightStyle, directorMode: isDirector });
+        if (body.motionStyle === 'editorial' || (isDirector && (!body.motionStyle || body.motionStyle === 'auto'))) {
+            const { directVideo } = require('./nakkio-storyboard');
+            const result = await directVideo({
+                brand, domain, formula, highlightStyle, topic: topicUsed, aspectRatio: body.aspectRatio,
+                businessDescription: body.businessContext, motionStyle: 'editorial', ctaText: body.ctaText,
+            }, azConfig);
+            return res.status(200).json({ ...result, mode: action, topicUsed, categoryUsed, provider: 'azure' });
+        }
+        const systemPrompt = body.motionStyle === 'presenter' ? PRESENTER_BRIEF : buildMasterSystemPrompt({
+            brand, domain, formula, highlightStyle, directorMode: isDirector, cinematic: body.motionStyle === 'cinematic',
+        });
         const result = await callAzureChat(azConfig, [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: `Dirige y arma un video viral de 5 escenas listo para publicar sobre: "${topicUsed}".${bizHint}` }

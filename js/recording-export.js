@@ -230,6 +230,7 @@
         }
 
         function finishInBrowserRecording() {
+            document.getElementById('stage-clip-video').pause();
             stopBGMDrone();
             if (activeSceneAudioPlayer) {
                 activeSceneAudioPlayer.pause();
@@ -315,7 +316,9 @@
                 }
                 return clone;
             });
-            return Object.assign({}, currentConfig, { scenes: cleanScenes });
+            const project = Object.assign({}, currentConfig, { scenes: cleanScenes });
+            if (stripLargeDataUrls && project.themeUrl?.startsWith('data:')) delete project.themeUrl;
+            return project;
         }
 
         function saveStateToLocalStorage() {
@@ -407,6 +410,7 @@
 
         function finishCleanRecording() {
             isPlaying = false;
+            document.getElementById('stage-clip-video').pause();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             if (activeSceneAudioPlayer) activeSceneAudioPlayer.pause();
 
@@ -445,11 +449,18 @@
             }
         });
 
-        function setStageAspectRatio(ratio) {
+        function setStageAspectRatio(ratio, persist = true) {
+            ratio = String(ratio).replace(':', '-');
+            if (!['9-16', '1-1', '16-9', '4-5'].includes(ratio)) return;
             currentAspectRatio = ratio;
+            if (persist) currentConfig.aspectRatio = ratio.replace('-', ':');
             const stage = document.getElementById('video-stage');
             stage.classList.remove('aspect-9-16', 'aspect-1-1', 'aspect-16-9', 'aspect-4-5');
             stage.classList.add(`aspect-${ratio}`);
+            const presenter = stage.querySelector('.presenter-stage');
+            if (presenter) {
+                presenter.setAttribute('viewBox', presenterViewBox(presenter.dataset.camera, ratio));
+            }
 
             // Update button styles in top toolbar
             document.querySelectorAll('.aspect-btn').forEach(b => {
@@ -484,10 +495,11 @@
                 const title = activeCard.querySelector('div:nth-child(2)');
                 if (title) title.className = 'text-xs font-black text-amber-300 uppercase';
             }
+            if (persist) saveStateToLocalStorage();
         }
 
         function openRecordFormatModal() {
-            setStageAspectRatio(currentAspectRatio);
+            setStageAspectRatio(currentAspectRatio, false);
             document.getElementById('record-format-modal').classList.remove('hidden');
         }
 

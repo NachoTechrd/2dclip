@@ -301,7 +301,7 @@
                     localStorage.setItem('nt_free_voice_uri', selectedVoiceURI);
                 }
                 if (s.aspectRatio && typeof setStageAspectRatio === 'function') {
-                    setStageAspectRatio(s.aspectRatio);
+                    setStageAspectRatio(s.aspectRatio, false);
                 }
                 if (currentConfig) {
                     if (s.defaultBrand && !localStorage.getItem(STORAGE_KEY)) currentConfig.brand = s.defaultBrand;
@@ -641,13 +641,21 @@
             const projectId = asNew ? null : currentCloudProjectId;
             const projectData = {
                 id: projectId,
-                title: cleanConfig.scenes[0]?.bannerHighlight || cleanConfig.scenes[0]?.bannerTop || 'Mi Video Viral',
+                title: cleanConfig.title || cleanConfig.scenes[0]?.bannerHighlight || cleanConfig.scenes[0]?.bannerTop || 'Mi Video Viral',
                 domain: cleanConfig.domain || 'nakkio.com',
                 brand: cleanConfig.brand || '@nachotechrd',
                 priceTag: cleanConfig.priceTag || 'MÉTODO PRO',
                 ctaText: cleanConfig.ctaText || 'SÍGUEME @NACHOTECH',
                 scenes: cleanConfig.scenes,
                 highlightStyle: cleanConfig.highlightStyle || 'hl-box',
+                settings: {
+                    motionStyle: cleanConfig.motionStyle,
+                    generatedByAI: cleanConfig.generatedByAI,
+                    themeUrl: cleanConfig.themeUrl,
+                    themePrompt: cleanConfig.themePrompt,
+                    brandColors: cleanConfig.brandColors,
+                    logoUrl: cleanConfig.logoUrl,
+                },
                 bgmTrack: currentBgmTrack || 'downtempo',
                 bgmEnabled: !!bgmEnabled,
                 bgmVolume: typeof bgmVolume === 'number' ? bgmVolume : 0.14,
@@ -801,12 +809,17 @@
                     priceTag: p.settings?.priceTag || 'MÉTODO PRO',
                     ctaText: p.settings?.ctaText || 'SÍGUEME @NACHOTECHRD',
                     highlightStyle: p.highlightStyle || 'hl-box',
+                    motionStyle: p.settings?.motionStyle,
+                    title: p.title,
+                    generatedByAI: p.settings?.generatedByAI,
+                    themeUrl: p.settings?.themeUrl,
+                    themePrompt: p.settings?.themePrompt,
+                    brandColors: p.settings?.brandColors,
+                    logoUrl: p.settings?.logoUrl,
+                    aspectRatio: p.aspectRatio,
                     scenes: p.scenes || []
                 };
 
-                if (p.aspectRatio && typeof setStageAspectRatio === 'function') {
-                    setStageAspectRatio(p.aspectRatio);
-                }
                 if (p.settings?.bgmTrack) changeBGMTrack(p.settings.bgmTrack);
                 if (typeof p.settings?.bgmVolume === 'number') {
                     bgmVolume = p.settings.bgmVolume;
@@ -818,6 +831,7 @@
                 }
 
                 syncGlobalInputsFromConfig();
+                syncTemplateSelectorUI(currentConfig._templateKey);
                 currentSceneIndex = 0;
                 sceneStartTime = performance.now();
                 renderScene(0);

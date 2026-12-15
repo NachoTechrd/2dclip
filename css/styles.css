@@ -2,6 +2,9 @@
             --font-main: 'Plus Jakarta Sans', sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
             --font-impact: 'Bebas Neue', sans-serif;
+            --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+            --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
         }
         body {
             font-family: var(--font-main);
@@ -29,6 +32,17 @@
             background: #080c14;
             user-select: none;
             transition: transform 0.3s ease;
+        }
+        /* Subtle 3% cinematic texture overlay inspired by Motion Video Director (§5/§12) */
+        .stage-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 28;
+            opacity: 0.035;
+            background-image: radial-gradient(rgba(255,255,255,0.75) 0.5px, transparent 0.5px);
+            background-size: 3px 3px;
         }
 
         /* Camera Motions on Camera Rig Layer */
@@ -96,7 +110,7 @@
             animation: transSlideLeft 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         .trans-zoom-burst {
-            animation: transZoomBurst 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            animation: transZoomBurst 0.44s var(--ease-out-expo) forwards;
         }
         .trans-flash-wipe {
             animation: transFlashWipe 0.55s ease-out forwards;
@@ -248,9 +262,9 @@
 .actor-beat-1,
 .actor-beat-2,
 .actor-beat-3 {
-    transition: opacity 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
-                transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
-                filter 0.42s ease;
+    transition: opacity 0.38s var(--ease-out-quint),
+                transform 0.44s var(--ease-out-expo),
+                filter 0.38s ease;
     transform-box: fill-box;
     transform-origin: center center;
 }
@@ -358,19 +372,45 @@
             100% { transform: scale(1.3) translate(15px, -15px); opacity: 0.4; }
         }
 
-        /* Subtitle Karaoke Token Engine */
+        /* Subtitle Karaoke Token Engine (Motion Director Kinetic Hierarchy) */
         .word-token {
             display: inline-block;
-            padding: 1px 6px;
+            padding: 1px 5px;
             margin: 1px 2px;
             position: relative;
-            transition: all 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
-            color: rgba(255, 255, 255, 0.45);
-            font-weight: 800;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+            transition: transform 0.16s var(--ease-out-quint), color 0.14s ease, filter 0.16s ease, opacity 0.14s ease;
+            color: rgba(255, 255, 255, 0.64);
+            font-weight: 550;
+            font-family: 'Inter', var(--font-main);
+            letter-spacing: 0.01em;
+            line-height: 1.32;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.92);
         }
         .word-token.spoken {
             color: #ffffff;
+            font-weight: 700;
+        }
+        /* Palabra clave 2-3x protagonista con contraste limpio (§12) */
+        .word-token.keyword-boost {
+            font-weight: 900 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: linear-gradient(135deg, #fde047 0%, #fb923c 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent !important;
+            filter: drop-shadow(0 2px 10px rgba(250, 204, 21, 0.45));
+        }
+        .word-token.keyword-boost.active-word {
+            color: #050811 !important;
+            background: linear-gradient(135deg, #fde047 0%, #f97316 100%) !important;
+            -webkit-background-clip: border-box !important;
+            background-clip: border-box !important;
+            border-radius: 8px;
+            padding: 1px 9px;
+            transform: scale(1.16) translateY(-2px);
+            box-shadow: 0 8px 26px rgba(249, 115, 22, 0.72);
+            text-shadow: none !important;
         }
 
         /* Subtitle Styles */
@@ -438,17 +478,47 @@
             z-index: 10;
         }
 
-        /* Impact Highlighting for Keywords */
-        .keyword-boost {
-            color: #facc15 !important;
-            font-weight: 900 !important;
-            text-decoration: underline wavy #ef4444 2px;
+        /* 5. Mira de Laboratorio Ámbar (Estilo Forense @NachoTechRD — $0 costo servidor) */
+        .hl-scope-amber .word-token.active-word {
+            color: #ffffff;
+            background: rgba(245, 158, 11, 0.18);
+            border: 2px solid rgba(251, 191, 36, 0.78);
+            border-radius: 4px;
+            padding: 1px 10px;
+            transform: scale(1.08) translateY(-1px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+            z-index: 10;
+        }
+        .hl-scope-amber .word-token.active-word::before,
+        .hl-scope-amber .word-token.active-word::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+        }
+        .hl-scope-amber .word-token.active-word::before {
+            top: -4px;
+            left: -4px;
+            border-top: 3px solid #fbbf24;
+            border-left: 3px solid #fbbf24;
+        }
+        .hl-scope-amber .word-token.active-word::after {
+            bottom: -4px;
+            right: -4px;
+            border-bottom: 3px solid #fbbf24;
+            border-right: 3px solid #fbbf24;
         }
 
-        /* Top 2-Tone Headline */
+        /* Impact Highlighting fallback */
         .atom-headline-top {
             text-shadow: 0 4px 18px rgba(0, 0, 0, 0.95), 0 2px 4px rgba(0,0,0,0.9);
-            letter-spacing: -0.02em;
+            letter-spacing: 0.05em;
+        }
+        #stage-banner-highlight {
+            font-family: 'Anton', 'Bebas Neue', var(--font-main);
+            letter-spacing: 0.04em;
+            line-height: 1.04;
         }
 
         /* Animated Strike Line */
@@ -472,26 +542,25 @@
             to { width: 108%; }
         }
 
-        /* Spring Pops */
+        /* Crisp Decisive Pops (Impeccable animate.md: expo deceleration, no tacky bounce) */
         .spring-pop {
-            animation: springPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            animation: springPop 0.44s var(--ease-out-expo) forwards;
         }
         .spring-pop-1 {
             opacity: 0;
-            animation: springPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s forwards;
+            animation: springPop 0.44s var(--ease-out-expo) 0.1s forwards;
         }
         .spring-pop-2 {
             opacity: 0;
-            animation: springPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s forwards;
+            animation: springPop 0.44s var(--ease-out-expo) 0.2s forwards;
         }
         .spring-pop-3 {
             opacity: 0;
-            animation: springPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) 0.36s forwards;
+            animation: springPop 0.44s var(--ease-out-expo) 0.3s forwards;
         }
         @keyframes springPop {
-            0% { opacity: 0; transform: scale(0.65) translateY(24px) rotate(-2deg); }
-            70% { opacity: 1; transform: scale(1.05) translateY(-3px) rotate(1deg); }
-            100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+            0% { opacity: 0; transform: scale(0.88) translateY(18px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
         }
 
         /* Character Animations */
@@ -513,11 +582,11 @@
         }
         .arm-rise-left {
             transform-origin: 95px 115px;
-            animation: riseWingLeft 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
+            animation: riseWingLeft 2.4s var(--ease-out-quart) infinite alternate;
         }
         .arm-rise-right {
             transform-origin: 145px 115px;
-            animation: riseWingRight 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
+            animation: riseWingRight 2.4s var(--ease-out-quart) infinite alternate;
         }
         @keyframes riseWingLeft {
             0% { transform: rotate(15deg); }
@@ -1030,7 +1099,7 @@
 }
 
 /* Animaciones para las 2 imágenes superpuestas */
-.ov-anim-pop { animation: springPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.ov-anim-pop { animation: springPop 0.45s var(--ease-out-expo) forwards; }
 .ov-anim-slide-left { animation: ovSlideLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .ov-anim-slide-right { animation: ovSlideRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .ov-anim-float { animation: svgFloat3D 3s ease-in-out infinite alternate; }
@@ -1100,7 +1169,7 @@
         #cbd5e1 43px,
         #334155 48px
     );
-    animation: barsDropDown 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation: barsDropDown 0.38s var(--ease-out-expo) forwards;
 }
 @keyframes barsDropDown {
     0% { transform: translateY(-100%); }
@@ -1189,7 +1258,7 @@
     display: flex;
     flex-direction: column;
     transform-style: preserve-3d;
-    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.45s var(--ease-out-expo);
 }
 
 .saas-phone-island {
@@ -1240,7 +1309,7 @@
     background: #ffffff;
     border-radius: 50%;
     box-shadow: 0 3px 8px rgba(0,0,0,0.25);
-    transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.28s var(--ease-out-quint);
 }
 
 /* Estado del Toggle activado en Beat 2 y Beat 3 */
@@ -1274,7 +1343,7 @@
     background: #ffffff;
     box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06);
     overflow: hidden;
-    transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.5s ease;
+    transition: transform 0.5s var(--ease-out-expo), box-shadow 0.4s ease;
     transform-origin: bottom center;
 }
 
@@ -1363,5 +1432,22 @@
 }
 ::-webkit-scrollbar-thumb:hover {
     background: #334155;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scene-camera-layer,
+    .word-token,
+    .spring-pop,
+    .spring-pop-1,
+    .spring-pop-2,
+    .spring-pop-3,
+    .ov-anim-pop,
+    .ov-anim-slide-left,
+    .ov-anim-slide-right,
+    .ov-anim-float {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 

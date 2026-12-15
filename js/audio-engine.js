@@ -2,7 +2,7 @@
         // 2. AUDIO SYNTHESIZER & BGM GENERATOR
         // ==========================================
         const STORAGE_KEY = 'nt_atom_story_engine_v4_state';
-        let currentConfig = JSON.parse(JSON.stringify(TEMPLATES.atom_brazos));
+        let currentConfig = JSON.parse(JSON.stringify((typeof DIRECTOR_TEMPLATES !== 'undefined' && DIRECTOR_TEMPLATES.pro_ejemplo_curiosidad) || TEMPLATES[DEFAULT_STORY]));
         let currentSceneIndex = 0;
         let isPlaying = true;
         let sfxEnabled = true;
@@ -949,7 +949,8 @@
         }
 
         // Genera el audio MP3 + Timestamps de una escena específica y lo guarda en caché
-        async function requestElevenLabsSceneAudio(sceneIndex) {
+        async function requestElevenLabsSceneAudio(sceneIndex, options = {}) {
+            const silent = Boolean(options && options.silent);
             const apiKey = getEffectiveElevenKey();
             const scene = currentConfig.scenes[sceneIndex];
             if (!scene || !scene.script) return false;
@@ -1006,7 +1007,9 @@
                     }
                 } catch (srvErr) {
                     if (!apiKey) {
-                        alert(`❌ Error de ElevenLabs: ${srvErr.message}\n\nIngresa tu API Key en "🔑 Claves API" o en la pestaña Audio & BGM.`);
+                        if (!silent) {
+                            alert(`❌ Error de ElevenLabs: ${srvErr.message}\n\nIngresa tu API Key en "🔑 Claves API" o en la pestaña Audio & BGM.`);
+                        }
                         return false;
                     }
                 }
@@ -1015,8 +1018,10 @@
             // 2. Fallback directo al API de ElevenLabs usando la clave del usuario si el servidor no respondió
             if (!data) {
                 if (!apiKey) {
-                    alert('Ingresa tu API Key de ElevenLabs en "🔑 Claves API" o en la pestaña Audio & BGM.');
-                    if (typeof openApiKeysModal === 'function') openApiKeysModal();
+                    if (!silent) {
+                        alert('Ingresa tu API Key de ElevenLabs en "🔑 Claves API" o en la pestaña Audio & BGM.');
+                        if (typeof openApiKeysModal === 'function') openApiKeysModal();
+                    }
                     return false;
                 }
                 const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps`, {
@@ -1048,13 +1053,7 @@
             const audioDataUrl = data.audioUrl || data.url || (rawBase64 ? `data:audio/mp3;base64,${rawBase64}` : '');
             const parsedAlign = computeWordTimestampsFromAlignment(scene.script, data.alignment);
 
-            const durationMs = parsedAlign
-                ? Math.max(2600, parsedAlign.totalAudioMs + 420)
-                : calculateNaturalSceneDurationMs(scene.script, 1.0);
-
-            const wordTimings = parsedAlign ? parsedAlign.wordTimings : null;
-
-            // Decodificar también a AudioBuffer para transmisión digital al bus de grabación WebM
+            // Decodificar primero a AudioBuffer para obtener la duración REAL exacta (Audio-First Sync §2)
             let audioBuffer = rawBase64 ? await decodeBase64ToAudioBuffer(rawBase64) : null;
             if (!audioBuffer && audioDataUrl && !audioDataUrl.startsWith('data:')) {
                 try {
@@ -1063,6 +1062,17 @@
                     if (r.ok) audioBuffer = await ctx.decodeAudioData(await r.arrayBuffer());
                 } catch (e) {}
             }
+
+            const realAudioMs = (audioBuffer && audioBuffer.duration > 0.35)
+                ? Math.round(audioBuffer.duration * 1000) + 380
+                : 0;
+            const alignMs = parsedAlign ? (parsedAlign.totalAudioMs + 400) : 0;
+            const durationMs = Math.max(
+                2500,
+                realAudioMs || alignMs || calculateNaturalSceneDurationMs(scene.script, 1.0)
+            );
+
+            const wordTimings = parsedAlign ? parsedAlign.wordTimings : null;
 
             scene.customAudioUrl = audioDataUrl;
             scene._cachedAudioBuffer = audioBuffer;
@@ -1144,7 +1154,7 @@
 
             for (const ep of endpoints) {
                 try {
-                    const res = await fetch(ep);
+                    const res = await fetch(ep, { signal: AbortSignal.timeout(6000) });
                     if (res.ok) {
                         const arrayBuf = await res.arrayBuffer();
                         if (arrayBuf && arrayBuf.byteLength > 200) {

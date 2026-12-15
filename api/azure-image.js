@@ -4,8 +4,10 @@ const { getUserSettingsFromRequest, getAzureConfig, buildAzureCandidateUrls, upl
 function buildStyledImagePrompt(userPrompt, stylePreset = 'vector25d') {
     const clean = String(userPrompt || '').trim();
     const styles = {
+        editorial: 'Single atmospheric environment for an animated explainer. Soft directional light, cinematic depth, subtle detail near the edges. Leave the center uncluttered. No lettering, logos, interface, charts or watermarks.',
         vector25d: 'Clean modern 2.5D stylized vector digital illustration, vibrant depth, soft volumetric lighting, crisp edges, isolated composition, dark slate atmospheric backdrop, NO text, NO letters, NO watermarks.',
         backdrop916: 'Cinematic vertical 9:16 stylized environment scene background, dramatic volumetric lighting, depth of field, rich color grading, clean composition leaving space in center for foreground graphics, NO text.',
+        cinemaShot: 'Full-bleed portrait 9:16 shot for a stylized 3D short film. Foreground, midground and background depth. Plausible shadows, controlled highlights, purposeful composition and readable silhouettes. Keep the main action near the middle of the frame and the upper third uncluttered. No text, logos or watermarks.',
         isometric_saas: 'Polished isometric 3D SaaS tech diorama icon illustration, glowing emerald and cyan glassmorphism accents, studio dark background, crisp glossy vector render, NO text.',
         sticker_prop: 'Bold 2.5D glossy studio object prop centered cleanly against a deep dark vignette background, expressive silhouette, vibrant rim light, NO text.'
     };

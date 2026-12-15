@@ -25,9 +25,8 @@
             if (active.isContentEditable) return true;
             if (active.classList && active.classList.contains('nt-stage-text-editable')) return true;
             const tag = (active.tagName || '').toLowerCase();
-            if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
-            const editorEl = document.getElementById('active-scene-editor');
-            return Boolean(editorEl && editorEl.contains(active));
+            return ['input', 'textarea', 'select'].includes(tag) &&
+                Boolean(document.getElementById('active-scene-editor')?.contains(active));
         }
 
         function ensureTickLoop() {
@@ -57,32 +56,13 @@
                 // --- MOTOR DE COREOGRAFÍA NARRATIVA EN 3 COMPASES (BEAT 1, 2, 3) ---
                 const vectorStageEl = document.getElementById('vector-graphic-stage');
                 if (vectorStageEl) {
-                    let targetBeat = 1;
-                    if (rawPct >= 64) targetBeat = 3;
-                    else if (rawPct >= 32) targetBeat = 2;
-
-                    const currentBeatAttr = parseInt(vectorStageEl.getAttribute('data-active-beat') || '0', 10);
-                    if (currentBeatAttr !== targetBeat) {
-                        vectorStageEl.setAttribute('data-active-beat', String(targetBeat));
-                        vectorStageEl.classList.remove('stage-beat-1', 'stage-beat-2', 'stage-beat-3');
-                        vectorStageEl.classList.add(`stage-beat-${targetBeat}`);
-                        if (targetBeat === 2) {
-                            playCustomOrSynthSFX(scene.sfxBeat2 || 'pop', 2);
-                        }
-                        if (targetBeat === 3) {
-                            playCustomOrSynthSFX(scene.sfxBeat3 || 'cyber', 3);
-                            const sEl = document.getElementById('stage-rubber-stamp');
-                            if (sEl && scene.stampText && scene.stampText.trim()) {
-                                sEl.textContent = scene.stampText.trim().toUpperCase();
-                                sEl.classList.remove('hidden', 'rubber-stamp-slam');
-                                void sEl.offsetWidth; // Reinicia el keyframe de golpe
-                                sEl.classList.add('rubber-stamp-slam');
-                            }
-                            const bEl = document.getElementById('stage-jail-bars');
-                            if (bEl && scene.jailBars) {
-                                bEl.classList.remove('hidden');
-                            }
-                        }
+                    const [, middleBeat, finalBeat] = vectorStageEl.firstElementChild?.fractions || getStageBeatFractions(scene, naturalDuration);
+                    const targetBeat = rawPct >= finalBeat * 100 ? 3 : rawPct >= middleBeat * 100 ? 2 : 1;
+                    if (Number(vectorStageEl.dataset.activeBeat) !== targetBeat) {
+                        setStageBeat(targetBeat, scene);
+                        const classic = currentConfig.motionStyle === 'classic';
+                        if (targetBeat === 2) playCustomOrSynthSFX(scene.sfxBeat2 || (classic ? 'pop' : 'none'), 2);
+                        if (targetBeat === 3) playCustomOrSynthSFX(scene.sfxBeat3 || (classic ? 'cyber' : 'none'), 3);
                     }
                 }
 
@@ -100,7 +80,7 @@
                 for (let i = 0; i < currentSceneIndex; i++) {
                     accumulatedPast += getSceneDurationMs(currentConfig.scenes[i]);
                 }
-                const totalElapsed = (accumulatedPast + elapsed) / 1000;
+                const totalElapsed = (accumulatedPast + Math.min(elapsed, naturalDuration)) / 1000;
                 const totalMs = currentConfig.scenes.reduce((acc, s) => acc + getSceneDurationMs(s), 0);
                 const timeBadge = document.getElementById('playback-time-badge');
                 if (timeBadge) {
@@ -122,6 +102,7 @@
 
                 // 5. Scene Duration Expiration
                 if (elapsed >= naturalDuration) {
+                    if (!isRecordingWebM && !isCleanRecordingActive && isUserEditingInEditor()) return;
                     sceneStartTime = now;
                     speechFinishTimestamp = 0;
 
@@ -144,10 +125,7 @@
                         // Looping preview: return to scene 0
                         currentSceneIndex = 0;
                         renderScene(0);
-                        if (!isUserEditingInEditor()) {
-                            renderActiveSceneEditor();
-                        }
-                        renderSceneTabsStrip();
+                        renderActiveSceneEditor();
                         preloadAllSceneVoices();
                         return;
                     }
@@ -156,10 +134,7 @@
                     const nextIdx = currentSceneIndex + 1;
                     currentSceneIndex = nextIdx;
                     renderScene(nextIdx);
-                    if (!isUserEditingInEditor()) {
-                        renderActiveSceneEditor();
-                    }
-                    renderSceneTabsStrip();
+                    renderActiveSceneEditor();
                 }
             } catch (loopErr) {
                 console.error("TickLoop frame error:", loopErr);
@@ -188,6 +163,9 @@
                 isCurrentSpeechPlaying = false;
                 speechFinishTimestamp = 0;
                 clearWordTimers();
+                const stage = document.getElementById('video-stage');
+                if (stage.dataset.motionStyle === 'cinematic') stage.setAttribute('data-film-paused', '');
+                document.getElementById('stage-clip-video').pause();
                 stopBGMDrone();
                 if (activeSceneAudioPlayer) activeSceneAudioPlayer.pause();
                 if (btn) {
@@ -265,7 +243,150 @@
         // ==========================================
         // 8. EDITOR CONTROLS & TIMELINE MANAGEMENT
         // ==========================================
+        const CURATED_DIRECTOR_TITLES = {
+            pro_ejemplo_amarillo_rgb: '🍋 NT-Skill: ¿De Dónde Sale el Amarillo?',
+            pro_ejemplo_curiosidad: '⭐ Viral 1: Por Qué Olvidas Cuando Te Duermes',
+            pro_ejemplo_negocio: '⭐ Negocio 2: El Error del «¿Precio?» en WhatsApp',
+            nakkio: '🤖 Nakkio IA: Ventas en WhatsApp 24/7',
+            posent: '🏪 Posent: Control de Caja y Cero Pérdidas',
+            mito_5_segundos: '🦠 Mito: La Regla de los 5 Segundos es Falsa',
+            reto_punto_ciego: '👁️ Reto: Encuentra tu Punto Ciego en 10s',
+            atom_avion: '✈️ Curiosidad: Cómo Vuela un Avión de 400T',
+            atom_internet: '🌊 Tech: Cables Submarinos de Internet',
+            atom_brazos: '🦅 Reto: Truco de los Brazos Flotantes',
+            atom_sal: '🧂 Ciencia: Por Qué el Mar Tiene Sal',
+            atom_mintieron: '💍 Verdad: El Negocio Oculto de los Diamantes',
+            ntradar: '📡 NTRadar: Detecta Clientes en Google Maps',
+            atom_tutorial_3pasos: '🚀 Tutorial: Automatiza en 3 Pasos',
+            atom_iceberg_secreto: '🧊 Iceberg: Lo Que Nadie Ve del Éxito',
+            atom_coco: '🥥 Misterio: Cómo Llega el Agua al Coco',
+            atom_telefono: '📱 Tech: Tu Voz en Ondas Sin Cables',
+            atom_videos_ia: '🎬 IA: Crea Videos 2D en Segundos',
+            atom_tiempo_edad: '⏳ Mente: Por Qué el Tiempo Pasa Más Rápido',
+            atom_ricos_dinero: '💰 Finanzas: Flujo del Dinero y Activos',
+            atom_sueno_comer: '🥱 Cuerpo: Por Qué da Sueño Después de Comer',
+            atom_como_ia: '🧠 IA: Cómo Piensa Realmente un Modelo',
+            atom_placebo: '💊 Ciencia: El Poder del Efecto Placebo',
+            nt_arroz_mito: '🚨 Reparación: Por Qué el Arroz Daña el Celular',
+            nt_carga_nocturna: '🔌 Batería: Cargador Genérico vs Chip IC',
+            nt_pantalla_fantasma: '👻 Pantalla: Cómo Quitar el Toque Fantasma',
+            nt_desbloqueo_gsm: '🔓 GSM: Desbloqueo Seguro por Servidor',
+            nakkio_embudo_3am: '🌙 Ventas: Cierra Pedidos a las 2 AM',
+            nakkio_seguimiento: '📊 Ventas: Rescata Clientes en Visto',
+            posent_inventario_vivo: '📦 Stock: Inventario en Tiempo Real',
+            nt_clonar_sistema: '💻 Web: Sistemas a Medida NTDESWEB',
+            reto_dedo_mesa: '🖐️ Reto: Por Qué No Puedes Levantar el Anular',
+            reto_pie_reloj: '🔄 Reto: Cortocircuito Pie vs Número 6',
+            mito_cerebro_10: '🧠 Mito: ¿Solo Usamos el 10% del Cerebro?',
+            curiosidad_bostezo: '🥱 Ciencia: Por Qué Se Contagia el Bostezo',
+            curiosidad_dejavu: '🌀 Mente: Qué Causa el Déjà Vu',
+            historia_primer_celular: '🧱 Historia: El Primer Celular de 1983',
+            historia_primer_computador: '🖥️ Historia: ENIAC y el Primer Bug',
+            caso_baninter_crisis: '🏦 Historia RD: El Caso Baninter'
+        };
+
+        const FEATURED_DIRECTOR_KEYS = [
+            'pro_ejemplo_amarillo_rgb',
+            'pro_ejemplo_casa_alofoke_clips',
+            'pro_ejemplo_curiosidad',
+            'pro_ejemplo_negocio',
+            'nakkio',
+            'posent',
+            'mito_5_segundos',
+            'reto_punto_ciego',
+            'atom_avion',
+            'atom_internet'
+        ];
+
+        function getDirectorTitle(key, tpl) {
+            return CURATED_DIRECTOR_TITLES[key] || tpl?.title || tpl?.scenes?.[0]?.bottomRibbon || key;
+        }
+
+        function populateStoryLibrary() {
+            const directorEntries = (typeof DIRECTOR_TEMPLATES !== 'undefined') ? Object.entries(DIRECTOR_TEMPLATES) : [];
+            const featuredEntries = FEATURED_DIRECTOR_KEYS
+                .filter(k => typeof DIRECTOR_TEMPLATES !== 'undefined' && Object.hasOwn(DIRECTOR_TEMPLATES, k))
+                .map(k => [k, DIRECTOR_TEMPLATES[k]]);
+            const archiveDirectorEntries = directorEntries.filter(([k]) => !FEATURED_DIRECTOR_KEYS.includes(k));
+
+            const featuredOptions = featuredEntries.length
+                ? `<optgroup label="🎬 Recomendadas (Director PRO)">${featuredEntries.map(([key, tpl]) => `<option value="${key}">${escapeStageText(getDirectorTitle(key, tpl))}</option>`).join('')}</optgroup>`
+                : '';
+            const archiveOptions = archiveDirectorEntries.length
+                ? `<optgroup label="🎞️ Más Plantillas Virales & Tech">${archiveDirectorEntries.map(([key, tpl]) => `<option value="${key}">${escapeStageText(getDirectorTitle(key, tpl))}</option>`).join('')}</optgroup>`
+                : '';
+            const storyOptions = `<optgroup label="📚 Archivo: 20 Cuentos Ilustrados">${STORY_CATALOG.map(({key, title}) => `<option value="${key}">${escapeStageText(title)}</option>`).join('')}</optgroup>`;
+
+            const allOptions = featuredOptions + archiveOptions + storyOptions;
+            const headerSel = document.getElementById('header-template-select');
+            const mobSel = document.getElementById('mobile-template-select');
+            if (headerSel) headerSel.innerHTML = allOptions;
+            if (mobSel) mobSel.innerHTML = allOptions;
+
+            const galleryEl = document.getElementById('story-template-gallery');
+            if (galleryEl) {
+                const aiBanner = `
+                    <button type="button" onclick="closeTemplateGalleryModal(); openGeminiModal();" class="w-full text-left p-3.5 rounded-2xl bg-gradient-to-r from-cyan-950/80 via-indigo-950/80 to-purple-950/80 hover:from-cyan-900/90 hover:to-purple-900/90 border-2 border-cyan-400/60 flex items-center justify-between gap-3 transition shadow-lg">
+                        <div class="flex items-center gap-3">
+                            <span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(34,211,238,0.18);font-size:20px;flex-shrink:0;">✨</span>
+                            <div>
+                                <div class="font-black text-white text-xs sm:text-sm">Crear Video Automático con Director IA</div>
+                                <div class="text-[11px] text-cyan-200 leading-snug">Arma un clip nuevo desde 1 idea (o random) usando tus 33 SVG, FXS, gpt-image-2 y voz automática.</div>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-black text-[11px] whitespace-nowrap">Crear ➔</span>
+                    </button>
+                `;
+
+                const renderDirectorCard = ([key, tpl], highlight) => {
+                    const title = getDirectorTitle(key, tpl);
+                    const hook = tpl.scenes?.[0]?.script || '';
+                    const secs = Math.round((tpl.scenes || []).reduce((sum, s) => sum + (s.duration || 4000), 0) / 1000);
+                    return `
+                        <button type="button" class="story-library-card ${highlight ? 'border border-amber-500/60 bg-amber-950/20' : ''}" onclick="selectTemplateFromGallery('${key}')">
+                            <span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(245,158,11,0.16);font-size:18px;flex-shrink:0;">${tpl.scenes?.[0]?.reactionEmoji || '🎬'}</span>
+                            <span><strong>${escapeStageText(title)}</strong><small>${escapeStageText(hook)}</small></span>
+                            <b>${secs} s</b>
+                        </button>`;
+                };
+
+                const featuredCards = featuredEntries.map(entry => renderDirectorCard(entry, entry[0].startsWith('pro_ejemplo_'))).join('');
+                const archiveCards = archiveDirectorEntries.map(entry => renderDirectorCard(entry, false)).join('');
+                const storyCards = STORY_CATALOG.map(({key, title, takes}) => `
+                    <button type="button" class="story-library-card" onclick="selectTemplateFromGallery('${key}')">
+                        <img loading="lazy" src="/assets/stories/${key}/1.webp" alt="">
+                        <span><strong>${escapeStageText(title)}</strong><small>${escapeStageText(takes[0].text)}</small></span>
+                        <b>${Math.round(takes.reduce((sum,take) => sum+take.ms,0)/1000)} s</b>
+                    </button>`).join('');
+
+                galleryEl.innerHTML = aiBanner + featuredCards + `
+                    <details class="mt-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-2.5">
+                        <summary class="cursor-pointer text-xs font-bold text-slate-300 hover:text-white select-none flex items-center justify-between">
+                            <span>📂 Archivo Clásico y 20 Cuentos Ilustrados (${archiveDirectorEntries.length + STORY_CATALOG.length})</span>
+                            <span class="text-[10px] text-slate-400">Abrir ▾</span>
+                        </summary>
+                        <div class="pt-2 space-y-2">
+                            ${archiveCards}
+                            ${storyCards}
+                        </div>
+                    </details>`;
+            }
+        }
+
         function syncTemplateSelectorUI(key) {
+            for (const id of ['header-template-select', 'mobile-template-select']) {
+                const select = document.getElementById(id);
+                if (!select) continue;
+                select.querySelector('[data-generated]')?.remove();
+                if (currentConfig.generatedByAI) {
+                    const option = new Option('IA · ' + currentConfig.title, '', true, true);
+                    option.disabled = true;
+                    option.dataset.generated = 'true';
+                    select.prepend(option);
+                    select.value = '';
+                    key = '';
+                }
+            }
             const sel = document.getElementById('header-template-select');
             if (sel && key && Array.from(sel.options || []).some(o => o.value === key)) {
                 sel.value = key;
@@ -296,9 +417,13 @@
         }
 
         function loadTemplate(key) {
-            if (!TEMPLATES[key]) return;
-            currentConfig = JSON.parse(JSON.stringify(TEMPLATES[key]));
+            const tpl = (typeof DIRECTOR_TEMPLATES !== 'undefined' && Object.hasOwn(DIRECTOR_TEMPLATES, key))
+                ? DIRECTOR_TEMPLATES[key]
+                : (Object.hasOwn(TEMPLATES, key) ? TEMPLATES[key] : null);
+            if (!tpl) return;
+            currentConfig = JSON.parse(JSON.stringify(tpl));
             currentConfig._templateKey = key;
+            if (loopMode === 'single') toggleLoopMode();
             synchronizeAllSceneDurations();
             syncTemplateSelectorUI(key);
             syncGlobalInputsFromConfig();
@@ -314,6 +439,10 @@
             document.getElementById('input-price-tag').value = currentConfig.priceTag || 'SÍGUEME HOY';
             document.getElementById('input-cta-text').value = currentConfig.ctaText || 'SÍGUEME @NACHOTECH';
             document.getElementById('input-highlight-style').value = currentConfig.highlightStyle || 'hl-box';
+            const motionStyle = ['classic', 'cinematic'].includes(currentConfig.motionStyle) ? currentConfig.motionStyle : 'editorial';
+            document.getElementById('input-motion-style').value = motionStyle;
+            document.getElementById('classic-subtitle-settings').classList.toggle('hidden', motionStyle !== 'classic');
+            setStageAspectRatio(currentConfig.aspectRatio || currentAspectRatio, false);
         }
 
         function updateGlobalBrand() {
@@ -322,6 +451,14 @@
             currentConfig.priceTag = document.getElementById('input-price-tag').value;
             currentConfig.ctaText = document.getElementById('input-cta-text').value;
             renderScene(currentSceneIndex);
+        }
+
+        function updateMotionStyle(style) {
+            currentConfig.motionStyle = style;
+            document.getElementById('classic-subtitle-settings').classList.toggle('hidden', style !== 'classic');
+            sceneStartTime = performance.now();
+            renderScene(currentSceneIndex);
+            renderActiveSceneEditor();
         }
 
         function updateHighlightStyle(styleClass) {
@@ -340,6 +477,60 @@
                     Escena ${i + 1}
                 </button>
             `).join('');
+        }
+
+        function presenterControls(scene) {
+            const selectOptions = (options, current) => Object.entries(options).map(([key, label]) =>
+                `<option value="${key}" ${key === current ? 'selected' : ''}>${label}</option>`).join('');
+            const cues = Array.isArray(scene.cues) ? scene.cues.slice(0, 8) : [];
+            const direction = presenterDirection(scene);
+            const fieldClass = 'w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-xs';
+            return `<fieldset class="p-3 rounded-xl border border-slate-700 space-y-2">
+                <legend class="px-1 font-bold text-amber-400">Dirección del personaje</legend>
+                <label class="block text-xs">Imagen del portátil (URL HTTPS opcional)
+                    <input type="url" class="${fieldClass}" value="${escapeStageText(scene.screenImage)}" onchange="updateSceneField('screenImage', this.value.trim())">
+                </label>
+                <label class="block text-xs">Encuadre
+                    <select class="${fieldClass}" onchange="updateSceneField('camera', this.value)">${selectOptions(PRESENTER_CAMERAS, direction.camera)}</select>
+                </label>
+                <p class="text-xs text-slate-400">Escribe una palabra del guion por gesto, en orden de aparición.</p>
+                ${cues.map((cue, i) => `<div class="flex items-center gap-1">
+                    <input aria-label="Palabra del gesto ${i + 1}" placeholder="Palabra" class="${fieldClass}" value="${escapeStageText(cue?.word)}" onchange="editPresenterCue(${i}, 'word', this.value)">
+                    <select aria-label="Gesto ${i + 1}" class="${fieldClass}" onchange="editPresenterCue(${i}, 'action', this.value)">${selectOptions(PRESENTER_ACTIONS, cue?.action)}</select>
+                    <button type="button" aria-label="Quitar gesto ${i + 1}" onclick="editPresenterCue(${i}, 'remove')" class="px-2">×</button>
+                </div>`).join('')}
+                ${cues.length < 8 ? '<button type="button" onclick="editPresenterCue(0, \'add\')" class="text-xs font-bold text-amber-300">+ Agregar gesto</button>' : ''}
+                <p id="presenter-cue-status" role="status" class="text-xs text-slate-400"></p>
+            </fieldset>`;
+        }
+
+        function showPresenterCueStatus(scene) {
+            const status = document.getElementById('presenter-cue-status');
+            if (!status) return;
+            const total = Array.isArray(scene.cues) ? Math.min(8, scene.cues.length) : 0;
+            const matched = presenterDirection(scene).cues.length;
+            status.textContent = total && total !== matched ? `${matched} de ${total} gestos coinciden con el guion. Revisa las palabras y su orden.` : '';
+        }
+
+        function editPresenterCue(index, field, value) {
+            const scene = currentConfig.scenes[currentSceneIndex];
+            const cues = Array.isArray(scene.cues) ? scene.cues.slice(0, 8) : [];
+            if (field === 'add' && cues.length < 8) cues.push({ word: '', action: 'point' });
+            else if (field === 'remove') cues.splice(index, 1);
+            else if (field === 'word' || field === 'action') cues[index] = { ...cues[index], [field]: value };
+            updateSceneField('cues', cues);
+            if (field === 'add' || field === 'remove') renderActiveSceneEditor();
+            showPresenterCueStatus(scene);
+        }
+
+        function setStoryIllustration(key, index) {
+            const shot = TEMPLATES[key]?.scenes?.[index];
+            if (!shot) return;
+            const scene = currentConfig.scenes[currentSceneIndex];
+            Object.assign(scene, {graphicType: 'story_actor', storyObject:key, storyShot:index, customBgUrl:shot.customBgUrl});
+            sceneStartTime = performance.now();
+            renderScene(currentSceneIndex);
+            renderActiveSceneEditor();
         }
 
         function renderActiveSceneEditor() {
@@ -374,6 +565,18 @@
                 </div>
 
                 <!-- SCENE CUSTOM AUDIO / VOICE RECORDER -->
+                ${scene.graphicType === 'presenter_desk' ? presenterControls(scene) : ''}
+                ${scene.graphicType === 'story_actor' ? `<fieldset class="grid grid-cols-2 gap-2 p-3 rounded-xl border border-slate-700">
+                    <legend class="px-1 font-bold text-amber-400">Ilustración y movimiento</legend>
+                    <label class="text-xs">Historia
+                        <select class="w-full bg-slate-950 rounded-lg p-1.5" onchange="setStoryIllustration(this.value, Number(document.getElementById('illustration-shot').value))">
+                            ${STORY_CATALOG.map(({key,title}) => `<option value="${key}" ${scene.storyObject===key?'selected':''}>${escapeStageText(title)}</option>`).join('')}
+                        </select>
+                    </label><label class="text-xs">Plano
+                        <select id="illustration-shot" class="w-full bg-slate-950 rounded-lg p-1.5" onchange="setStoryIllustration(currentConfig.scenes[currentSceneIndex].storyObject, Number(this.value))">
+                            ${[0,1,2,3].map(i=>`<option value="${i}" ${scene.storyShot===i?'selected':''}>Plano ${i+1}</option>`).join('')}
+                        </select></label>
+                </fieldset>` : ''}
                 <div class="bg-slate-950 border border-slate-800/90 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="text-[10px] font-black uppercase text-purple-400">🎙️ Voz de esta Escena:</span>
@@ -428,6 +631,8 @@
                         <label class="block text-[10px] font-extrabold uppercase text-cyan-400 mb-1">🎭 Ilustración / Personaje</label>
                         <select onchange="updateSceneField('graphicType', this.value)" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs font-extrabold text-cyan-300 focus:outline-none focus:border-amber-400">
                                                          <option value="saas_iphone_whatsapp_flow" ${scene.graphicType === 'saas_iphone_whatsapp_flow' ? 'selected' : ''}>📱 SaaS iPhone WhatsApp Flow (Nakkio)</option>
+                             ${Object.entries(EDITORIAL_GRAPHICS).map(([type, label]) =>
+                                 `<option value="${type}" ${scene.graphicType === type ? 'selected' : ''}>${label}</option>`).join('')}
                              <option value="saas_ios_toggle_action" ${scene.graphicType === 'saas_ios_toggle_action' ? 'selected' : ''}>🔘 SaaS iOS Toggle Switch (Buzzfy)</option>
                              <option value="saas_3d_product_fanout" ${scene.graphicType === 'saas_3d_product_fanout' ? 'selected' : ''}>🃏 SaaS 3D Product Fan-Out (Catálogo)</option>
                              <option value="saas_pos_scanner_register" ${scene.graphicType === 'saas_pos_scanner_register' ? 'selected' : ''}>🏪 SaaS POS Scanner Láser (Posent)</option>
@@ -717,7 +922,17 @@
                         </div>
                     </div>
                 </div>
+                ${currentConfig.motionStyle === 'cinematic' ? `
+                    <label class="block pt-2 text-xs font-bold text-cyan-300">
+                        Captura o clip HTTPS (MP4 / WebM)
+                        <input type="url" value="${escapeStageText(scene.clipUrl)}"
+                            onchange="updateSceneField('clipUrl', this.value.trim())"
+                            placeholder="https://…/captura.mp4"
+                            class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+                    </label>
+                ` : ''}
             `;
+            showPresenterCueStatus(scene);
         }
 
         function uploadSceneCustomBg(event) {
@@ -752,7 +967,19 @@
             const scene = currentConfig && currentConfig.scenes && currentConfig.scenes[currentSceneIndex];
             if (!scene) return;
             scene[field] = value;
+            if (field === 'graphicType' && value === 'story_actor' && !Object.hasOwn(STORY_OBJECTS, scene.storyObject)) {
+                setStoryIllustration(DEFAULT_STORY, 0);
+                return;
+            }
             if (field === 'script') {
+                const recorded = /^\/assets\/stories\/([a-z]+)\/([1-4])\.mp3$/.exec(scene.customAudioUrl || '');
+                const original = recorded && TEMPLATES[recorded[1]]?.scenes?.[Number(recorded[2])-1];
+                if (original && value !== original.script) {
+                    delete scene.customAudioUrl;
+                    delete scene.elevenWordTimings;
+                    delete scene._cachedAudioBuffer;
+                }
+                showPresenterCueStatus(scene);
                 scene.duration = calculateNaturalSceneDurationMs(value, ttsRate);
                 updateTotalDurationBadge();
             }
@@ -772,6 +999,7 @@
             // Para tarjetas, gráficos, ambientes, sellos y overlays: re-renderizar en vivo de inmediato
             sceneStartTime = performance.now();
             renderScene(currentSceneIndex);
+            if (field === 'graphicType') renderActiveSceneEditor();
             saveStateToLocalStorage();
         }
 
@@ -784,7 +1012,12 @@
         }
 
         function addNewScene() {
-            currentConfig.scenes.push({
+            const active = currentConfig.scenes[currentSceneIndex];
+            const next = TEMPLATES[active.storyObject]?.scenes?.[(active.storyShot+1)%4];
+            currentConfig.scenes.push(next ? {
+                graphicType:'story_actor', storyObject:next.storyObject, storyShot:next.storyShot,
+                customBgUrl:next.customBgUrl, script:'', duration:5500, sfx:'none', sfxBeat2:'none', sfxBeat3:'none',
+            } : {
                 duration: 4300,
                 environment: "env_door_room",
                 cameraMotion: "cam-zoom-in",
@@ -860,30 +1093,15 @@
         }
 
         function applyWizardStory() {
-            const formula = document.getElementById('wiz-formula-select').value;
             const brandKey = document.getElementById('wiz-brand-select').value;
             const topic = document.getElementById('wiz-topic-input').value.trim() || "¿Por qué tu cerebro olvida lo que ibas a hacer?";
             const customHook = document.getElementById('wiz-hook-input').value.trim();
             const customCTA = document.getElementById('wiz-cta-input').value.trim() || `SÍGUEME @${brandKey.toUpperCase()}`;
 
-            let baseConfig;
-            if (formula === 'reto_atom') baseConfig = JSON.parse(JSON.stringify(TEMPLATES.atom_brazos));
-            else if (formula === 'desmitificando') baseConfig = JSON.parse(JSON.stringify(TEMPLATES.atom_mintieron));
-            else if (formula === 'problema_solucion') baseConfig = JSON.parse(JSON.stringify(TEMPLATES.nakkio));
-            else if (formula === 'tutorial_3pasos') baseConfig = JSON.parse(JSON.stringify(TEMPLATES.atom_tutorial_3pasos));
-            else baseConfig = JSON.parse(JSON.stringify(TEMPLATES.atom_iceberg_secreto));
+            openGeminiModal();
+            fillGeminiTopic([topic, customHook, customCTA, document.querySelector('#wiz-formula-select option:checked')?.textContent].filter(Boolean).join('. '));
+            document.getElementById('gemini-brand-input').value = brandKey;
 
-            baseConfig.scenes[0].script = `¿Alguna vez te has preguntado la razón real detrás de ${topic.toLowerCase()}?`;
-            baseConfig.scenes[0].bannerTop = customHook || "MIRA LO QUE PASA CON";
-            baseConfig.scenes[0].bannerHighlight = topic.toUpperCase().slice(0, 22);
-            baseConfig.ctaText = customCTA;
-
-            currentConfig = baseConfig;
-            syncGlobalInputsFromConfig();
-            switchRightTab('scenes');
-            sceneStartTime = performance.now();
-            renderScene(0);
-            renderActiveSceneEditor();
         }
 
 
@@ -978,215 +1196,11 @@
             const domain = document.getElementById('gen-tpl-domain').value.trim() || "nakkio.com";
             const style = document.getElementById('gen-tpl-style').value;
 
-            let newTemplate = {
-                brand: brand,
-                domain: domain,
-                priceTag: "MÉTODO PRO",
-                ctaText: `SÍGUEME ${brand.toUpperCase()}`,
-                highlightStyle: "hl-glow",
-                scenes: []
-            };
-
-            if (style === 'curiosidad_atom') {
-                newTemplate.highlightStyle = "hl-pill";
-                newTemplate.scenes = [
-                    {
-                        duration: 4400,
-                        environment: "env_door_room",
-                        cameraMotion: "cam-dynamic-push",
-                        transition: "trans-zoom-burst",
-                        headlineColor: "#facc15",
-                        reactionEmoji: "🤯",
-                        script: `¿Por qué casi nadie en ${niche.toLowerCase()} conoce este principio que lo cambia todo?`,
-                        bannerTop: "EL SECRETO DE",
-                        bannerHighlight: niche.toUpperCase().slice(0, 20),
-                        bottomRibbon: "Prueba este experimento",
-                        timerBadge: "30s",
-                        graphicType: "actor_door_push",
-                        sfx: "impact",
-                        card1: "El gran error",
-                        card2: "Lo que ignoras",
-                        card3: "30 SEGUNDOS"
-                    },
-                    {
-                        duration: 4300,
-                        environment: "env_brain_xray",
-                        cameraMotion: "cam-dutch-tilt",
-                        transition: "trans-slide-left",
-                        headlineColor: "#38bdf8",
-                        reactionEmoji: "🧠",
-                        script: "Cuando fuerzas las cosas de forma manual, tu energía se agota antes de ver resultados.",
-                        bannerTop: "ESFUERZO MANUAL",
-                        bannerHighlight: "VS SISTEMA AUTOMÁTICO",
-                        bottomRibbon: "Mecanismo biológico y mental",
-                        timerBadge: "01",
-                        graphicType: "actor_brain_nerves",
-                        sfx: "cyber",
-                        card1: "Fuerza manual",
-                        card2: "Agotamiento",
-                        card3: "Cero escala"
-                    },
-                    {
-                        duration: 4400,
-                        environment: "env_ai_lab",
-                        cameraMotion: "cam-snap-zoom",
-                        transition: "trans-crossfade",
-                        headlineColor: "#34d399",
-                        reactionEmoji: "⚡",
-                        script: `Pero cuando aplicas tecnología y arquitectura inteligente, todo fluye sin resistencia.`,
-                        bannerTop: "MIRA LA DIFERENCIA",
-                        bannerHighlight: "CON EL MÉTODO CORRECTO",
-                        bottomRibbon: "Flujo continuo",
-                        timerBadge: "02",
-                        graphicType: "ai_brain_workflow",
-                        sfx: "whoosh",
-                        card1: "Sistemas activos",
-                        card2: "Cero fricción",
-                        card3: "Resultados 24/7"
-                    },
-                    {
-                        duration: 4200,
-                        environment: "env_cyber_city",
-                        cameraMotion: "cam-whip-pan",
-                        transition: "trans-slide-left",
-                        headlineColor: "#f97316",
-                        reactionEmoji: "🚀",
-                        script: `Sin perder horas, sin depender de la suerte y con control total de tu crecimiento.`,
-                        bannerTop: "OLVÍDATE DE",
-                        bannerHighlight: "IMPROVISAR A CIEGAS",
-                        bottomRibbon: "Crecimiento asegurado",
-                        timerBadge: "✓",
-                        graphicType: "strike_cards",
-                        sfx: "pop",
-                        card1: "Procesos lentos",
-                        card2: "Pérdida de tiempo",
-                        card3: "Frustración"
-                    },
-                    {
-                        duration: 4200,
-                        environment: "env_radial_fire",
-                        cameraMotion: "cam-impact-shake",
-                        transition: "trans-flash-wipe",
-                        headlineColor: "#facc15",
-                        reactionEmoji: "🔥",
-                        script: `Sígueme en ${brand} para descubrir cómo dominar ${niche.toLowerCase()} con herramientas reales.`,
-                        bannerTop: "DOMINA ESTE MÉTODO HOY",
-                        bannerHighlight: brand.toUpperCase(),
-                        bottomRibbon: "Comparte este video",
-                        timerBadge: "YA",
-                        graphicType: "cta_conversion",
-                        sfx: "ding",
-                        card1: brand,
-                        card2: niche,
-                        card3: "MÉTODO PRO"
-                    }
-                ];
-            } else {
-                // High Energy Sales / Business Template
-                newTemplate.highlightStyle = "hl-box";
-                newTemplate.scenes = [
-                    {
-                        duration: 4400,
-                        environment: "env_store_business",
-                        cameraMotion: "cam-dynamic-push",
-                        transition: "trans-zoom-burst",
-                        headlineColor: "#ef4444",
-                        reactionEmoji: "⚠️",
-                        script: `Así es como la mayoría pierde clientes y dinero en ${niche.toLowerCase()} sin darse cuenta.`,
-                        bannerTop: "LA FUGA SILENCIOSA EN",
-                        bannerHighlight: niche.toUpperCase().slice(0, 20),
-                        bottomRibbon: "Problema real de hoy",
-                        timerBadge: "-$$$",
-                        graphicType: "actor_owner_stressed",
-                        sfx: "impact",
-                        card1: "Clientes perdidos",
-                        card2: "Atención tardía",
-                        card3: "Dinero quemado"
-                    },
-                    {
-                        duration: 4300,
-                        environment: "env_tv_livingroom",
-                        cameraMotion: "cam-dutch-tilt",
-                        transition: "trans-slide-left",
-                        headlineColor: "#facc15",
-                        reactionEmoji: "🐢",
-                        script: "Mientras tardas horas en responder, tu cliente ya le compró a quien automatizó su proceso.",
-                        bannerTop: "EN MENOS DE 5 MINUTOS",
-                        bannerHighlight: "SE VAN CON OTRO",
-                        bottomRibbon: "La velocidad lo es todo",
-                        timerBadge: "5m",
-                        graphicType: "comparison_split",
-                        sfx: "whoosh",
-                        card1: "Tardanza manual",
-                        card2: "Respuesta en 2 seg",
-                        card3: "Cierra la venta"
-                    },
-                    {
-                        duration: 4400,
-                        environment: "env_ai_lab",
-                        cameraMotion: "cam-snap-zoom",
-                        transition: "trans-crossfade",
-                        headlineColor: "#34d399",
-                        reactionEmoji: "🤖",
-                        script: `Con nuestro sistema activo, atiendes, cotizas y cobras en automático los trescientos sesenta y cinco días.`,
-                        bannerTop: "SISTEMA ACTIVO 24/7",
-                        bannerHighlight: "VENDE MIENTRAS DUERMES",
-                        bottomRibbon: domain,
-                        timerBadge: "100%",
-                        graphicType: "nakkio_chat",
-                        sfx: "cash",
-                        card1: "¿Tienen disponible?",
-                        card2: "¡Sí! Aquí está el link",
-                        card3: "VENTA CERRADA"
-                    },
-                    {
-                        duration: 4200,
-                        environment: "env_cyber_city",
-                        cameraMotion: "cam-whip-pan",
-                        transition: "trans-slide-left",
-                        headlineColor: "#38bdf8",
-                        reactionEmoji: "💰",
-                        script: "Sin empleados agotados, sin responder de madrugada y con reportes exactos al centavo.",
-                        bannerTop: "CRECIMIENTO REAL",
-                        bannerHighlight: "SIN DOLORES DE CABEZA",
-                        bottomRibbon: "Escala masiva",
-                        timerBadge: "PRO",
-                        graphicType: "actor_money_rain",
-                        sfx: "cash",
-                        card1: "INGRESOS AL DÍA",
-                        card2: "Ventas automáticas",
-                        card3: "CONTROL TOTAL"
-                    },
-                    {
-                        duration: 4200,
-                        environment: "env_radial_fire",
-                        cameraMotion: "cam-impact-shake",
-                        transition: "trans-flash-wipe",
-                        headlineColor: "#facc15",
-                        reactionEmoji: "🚀",
-                        script: `Visita ${domain} o envíame un mensaje en ${brand} para activar tu demostración hoy.`,
-                        bannerTop: "LLEVA TU NEGOCIO AL NIVEL PRO",
-                        bannerHighlight: domain.toUpperCase(),
-                        bottomRibbon: `Desarrollado por ${brand}`,
-                        timerBadge: "HOY",
-                        graphicType: "cta_conversion",
-                        sfx: "ding",
-                        card1: domain,
-                        card2: niche,
-                        card3: "ACTIVA TU DEMO"
-                    }
-                ];
-            }
-
-            // Save and apply
-            currentConfig = newTemplate;
-            syncGlobalInputsFromConfig();
             closeTemplateGeneratorModal();
-            sceneStartTime = performance.now();
-            renderScene(0);
-            renderActiveSceneEditor();
-            saveStateToLocalStorage();
-            alert(`✨ ¡Plantilla para "${niche}" generada con éxito y aplicada al video!`);
+            openGeminiModal();
+            fillGeminiTopic(`${niche}. Estilo narrativo: ${style}. Proyecto: ${domain}.`);
+            document.getElementById('gemini-brand-input').value = brand;
+
         }
 
 

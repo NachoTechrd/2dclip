@@ -17,10 +17,12 @@
     const urls = [];
     if (cfg?.logoUrl) urls.push(cfg.logoUrl);
     if (cfg?.productImageUrl) urls.push(cfg.productImageUrl);
+    if (cfg?.themeUrl) urls.push(cfg.themeUrl);
     (cfg?.scenes || []).forEach((sc) => {
       if (sc?.customBgUrl) urls.push(sc.customBgUrl);
-      if (sc?.overlayImg1) urls.push(sc.overlayImg1);
-      if (sc?.overlayImg2) urls.push(sc.overlayImg2);
+      if (sc?.graphicType === 'presenter_desk') urls.push(getSceneClipUrl(sc.screenImage));
+      if (sc?.overlayImg1) urls.push(normalizeAssetPath(sc.overlayImg1));
+      if (sc?.overlayImg2) urls.push(normalizeAssetPath(sc.overlayImg2));
     });
     return [...new Set(urls.filter((u) => typeof u === 'string' && u.trim()))];
   }
@@ -28,7 +30,6 @@
   function preloadImageUrl(url) {
     return new Promise((resolve) => {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
       const timer = setTimeout(() => resolve(false), 8000);
       img.onload = () => {
         clearTimeout(timer);
@@ -57,54 +58,14 @@
     }
   }
 
-  function applyBrandVisuals(cfg) {
-    const logoEl = document.getElementById('stage-brand-logo');
-    if (logoEl) {
-      if (cfg?.logoUrl && /^https?:\/\//i.test(cfg.logoUrl)) {
-        logoEl.src = cfg.logoUrl;
-        logoEl.classList.remove('hidden');
-      } else {
-        logoEl.classList.add('hidden');
-      }
-    }
-    const dotEl = document.getElementById('brand-pulse-dot');
-    const primary = cfg?.brandColors?.primary;
-    if (dotEl && primary && /^#[0-9a-fA-F]{3,8}$/.test(primary)) {
-      dotEl.style.backgroundColor = primary;
-    }
-  }
-
-  function triggerSceneBeats(scene, durationMs) {
-    const vecStage = document.getElementById('vector-graphic-stage');
-    const stampEl = document.getElementById('stage-rubber-stamp');
-    const flashEl = document.getElementById('stage-beat-flash');
-
-    const tBeat2 = setTimeout(() => {
-      if (vecStage) {
-        vecStage.setAttribute('data-active-beat', '2');
-        vecStage.classList.remove('stage-beat-1');
-        vecStage.classList.add('stage-beat-2');
-      }
-      if (flashEl) {
-        flashEl.style.opacity = '0.35';
-        setTimeout(() => { flashEl.style.opacity = '0'; }, 140);
-      }
-    }, Math.round(durationMs * 0.34));
-
-    const tBeat3 = setTimeout(() => {
-      if (vecStage) {
-        vecStage.setAttribute('data-active-beat', '3');
-        vecStage.classList.remove('stage-beat-2');
-        vecStage.classList.add('stage-beat-3');
-      }
-      if (stampEl && scene?.stampText && String(scene.stampText).trim()) {
-        stampEl.classList.remove('hidden');
-        void stampEl.offsetWidth;
-        stampEl.classList.add('rubber-stamp-slam');
-      }
-    }, Math.round(durationMs * 0.67));
-
-    headlessTimers.push(tBeat2, tBeat3);
+  function scheduleSceneBeats(scene, beatOffsetsMs, audio) {
+    beatOffsetsMs.forEach((offset, index) => {
+      if (index === 0) return;
+      headlessTimers.push(setTimeout(() => {
+        setStageBeat(index + 1, scene);
+        if (audio) playCustomOrSynthSFX(index === 1 ? scene.sfxBeat2 : scene.sfxBeat3, index + 1);
+      }, offset));
+    });
   }
 
   function animateProgressLoop(sceneIndex, durationMs) {
@@ -139,20 +100,31 @@
     window.isCleanRecordingActive = true;
 
     const prepared = JSON.parse(JSON.stringify(config));
-    if (prepared.productImageUrl) {
+    if (prepared.productImageUrl && !(prepared.motionStyle === 'editorial' && prepared.scenes.every(ReelMotion.supports))) {
       const showcaseIdx = prepared.scenes.findIndex((s) =>
-        s.graphicType === 'product_showcase' || s.graphicType === 'saas_3d_product_fanout'
+        ['editorial_image', 'product_showcase', 'saas_3d_product_fanout'].includes(s.graphicType)
       );
-      const targetIdx = showcaseIdx >= 0 ? showcaseIdx : 0;
-      if (prepared.scenes[targetIdx] && !prepared.scenes[targetIdx].overlayImg2) {
-        prepared.scenes[targetIdx].overlayImg2 = prepared.productImageUrl;
+      if (showcaseIdx >= 0) {
+        const showcase = prepared.scenes[showcaseIdx];
+        if (!showcase.overlayImg2) showcase.overlayImg2 = prepared.productImageUrl;
+        if (showcase.graphicType === 'product_showcase') showcase.graphicType = 'editorial_image';
+      } else {
+        const insertPresenterIdx = prepared.scenes.findIndex(
+          (s) => s.graphicType === 'presenter_desk' && s.camera === 'insert'
+        );
+        const presenterFallbackIdx = prepared.scenes.findIndex((s) => s.graphicType === 'presenter_desk');
+        if (insertPresenterIdx >= 0 || presenterFallbackIdx >= 0) {
+          const target = prepared.scenes[insertPresenterIdx >= 0 ? insertPresenterIdx : presenterFallbackIdx];
+          if (!target.screenImage) target.screenImage = prepared.productImageUrl;
+        } else if (prepared.scenes[0]) {
+          if (!prepared.scenes[0].overlayImg2) prepared.scenes[0].overlayImg2 = prepared.productImageUrl;
+        }
       }
     }
 
     if (typeof currentConfig !== 'undefined') currentConfig = prepared;
     window.currentConfig = prepared;
     applyAspectClass(prepared.aspectRatio || '9:16');
-    applyBrandVisuals(prepared);
 
     const urls = collectImageUrlsFromConfig(prepared);
     await Promise.all([
@@ -160,32 +132,35 @@
       (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve(),
     ]);
 
-    window.renderScene(0);
+    window.renderScene(0, { durationMs: getSceneDurationMs(prepared.scenes[0]), offline: true });
+    clearWordTimers();
     return {
       sceneCount: prepared.scenes.length,
       aspectRatio: prepared.aspectRatio || '9:16',
     };
   }
 
-  function playSceneAt(sceneIndex, durationMsOverride) {
+  function playSceneAt(sceneIndex, durationMsOverride, { audio = false } = {}) {
     clearHeadlessTimers();
     const scenes = (window.currentConfig && window.currentConfig.scenes) || [];
     const sc = scenes[sceneIndex];
     if (!sc) return 0;
 
-    const rawDur = Number(durationMsOverride || sc.duration || 4200);
-    activeSceneDurationMs = Math.max(2500, Math.min(16000, rawDur < 100 ? rawDur * 1000 : rawDur));
+    const override = Number(durationMsOverride);
+    activeSceneDurationMs = Number.isFinite(override) && override > 0
+      ? Math.max(2500, Math.min(16000, override < 100 ? override * 1000 : override))
+      : getSceneDurationMs(sc);
 
     if (typeof isPlaying !== 'undefined') isPlaying = true;
     window.isPlaying = true;
-    window.renderScene(sceneIndex);
-    triggerSceneBeats(sc, activeSceneDurationMs);
+    window.renderScene(sceneIndex, { durationMs: activeSceneDurationMs, offline: !audio });
+    scheduleSceneBeats(sc, getStageBeatFractions(sc, activeSceneDurationMs).map((fraction) => Math.round(fraction * activeSceneDurationMs)), audio);
     animateProgressLoop(sceneIndex, activeSceneDurationMs);
 
     return activeSceneDurationMs;
   }
 
-  async function playEntireSequence(durationsMsList) {
+  async function playEntireSequence(durationsMsList, options) {
     const scenes = (window.currentConfig && window.currentConfig.scenes) || [];
     const marks = [];
     const t0 = performance.now();
@@ -193,12 +168,15 @@
     for (let i = 0; i < scenes.length; i++) {
       const customMs = Array.isArray(durationsMsList) ? durationsMsList[i] : undefined;
       const startMs = Math.round(performance.now() - t0);
-      const durMs = playSceneAt(i, customMs);
-      marks.push({ sceneIndex: i, startMs, durationMs: durMs });
+      const durMs = playSceneAt(i, customMs, options);
+      const beatOffsetsMs = getStageBeatFractions(scenes[i], durMs).map((fraction) => Math.round(fraction * durMs));
+      marks.push({ sceneIndex: i, startMs, durationMs: durMs, beatOffsetsMs });
       await new Promise((r) => setTimeout(r, durMs));
     }
 
     clearHeadlessTimers();
+    document.getElementById('stage-clip-video').pause();
+    if (options?.audio) stopVoicePlayback();
     return {
       totalMs: Math.round(performance.now() - t0),
       marks,
@@ -210,6 +188,36 @@
     playSceneAt,
     playEntireSequence,
   };
+
+  const requestedDemo = new URLSearchParams(window.location.search).get('demo');
+  const demo = requestedDemo === 'presenter_workshop' ? 'luna' : requestedDemo;
+  if (demo && !Object.hasOwn(TEMPLATES, demo)) window.location.replace('/historias');
+  if (Object.hasOwn(TEMPLATES, demo)) {
+    const playButton = document.getElementById('demo-play');
+    loadProject(TEMPLATES[demo]).then(() => {
+      document.getElementById('video-stage').setAttribute('data-film-paused', '');
+      playButton.hidden = false;
+      playButton.addEventListener('click', async () => {
+        playButton.disabled = true;
+        try {
+          unlockSpeechAudio();
+          ttsEnabled = true;
+          sfxEnabled = true;
+          sfxVolume = 0.38;
+          playButton.textContent = 'Preparando voz…';
+          await preloadAllSceneVoices();
+          const durations = window.currentConfig.scenes.map(scene => scene.duration);
+          playButton.hidden = true;
+          await playEntireSequence(durations, { audio: true });
+        } finally {
+          document.getElementById('video-stage').setAttribute('data-film-paused', '');
+          playButton.textContent = 'Volver a reproducir';
+          playButton.hidden = false;
+          playButton.disabled = false;
+        }
+      });
+    }).catch((err) => console.error('[2DCLIP_HEADLESS] Error cargando la demo:', err));
+  }
 
   window.addEventListener('message', async (ev) => {
     const data = ev?.data;

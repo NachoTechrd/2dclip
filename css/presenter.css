@@ -1,0 +1,49 @@
+﻿#video-stage[data-presenter][data-motion-style] #vector-graphic-stage {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    animation: none;
+}
+#video-stage[data-presenter] #vector-graphic-stage > .presenter-stage {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+}
+#video-stage[data-presenter][data-motion-style] #subtitle-card-wrapper {
+    inset: auto 9% 12%;
+    text-align: center;
+}
+#video-stage[data-presenter] #subtitle-card-wrapper > div {
+    background: #2c2534eb;
+    border-radius: .45em;
+    padding: .32em .62em;
+    color: #fff1d8;
+}
+.presenter-camera { transform-origin: center; transform-box: view-box; animation: presenter-push var(--film-shot-length, 5s) ease-out both; }
+@keyframes presenter-push { to { transform: scale(1.055); } }
+.presenter-head, .presenter-torso, .presenter-upper, .presenter-forearm, .presenter-gaze, .presenter-brows, .presenter-sun {
+    transition: transform 540ms cubic-bezier(.25,.85,.27,1.08);
+}
+.presenter-torso { transform-origin: 132px 390px; }
+.presenter-breath { transform-origin: 133px 381px; animation: presenter-breathe 3.1s ease-in-out infinite alternate; }
+@keyframes presenter-breathe { to { transform: translateY(-.8px) rotate(.65deg); } }
+.presenter-head { transform-origin: 135px 271px; }
+.presenter-upper, .presenter-forearm { transform-origin: 0 0; }
+.presenter-forearm { transform: rotate(-12deg); transition-delay: 55ms; }
+.presenter-mouth { transform-origin: 142px 247px; transform: scaleY(.24); }
+.presenter-eyes { transform-origin: 140px 221px; animation: presenter-blink 3.8s linear infinite; }
+@keyframes presenter-blink { 0%, 40%, 45%, 100% { transform: scaleY(1); } 43% { transform: scaleY(.07); } }
+.presenter-stage:is([data-action="point"],[data-action="look"]) .presenter-head { transform: translate(3px,2px) rotate(8deg); }
+.presenter-stage:is([data-action="point"],[data-action="look"]) .presenter-gaze { transform: translate(3px,1px); }
+.presenter-stage[data-action="point"] .presenter-torso { transform: rotate(2deg); }
+.presenter-stage[data-action="point"] .presenter-upper { transform: rotate(-53deg); }
+.presenter-stage[data-action="point"] .presenter-forearm { transform: rotate(52deg); }
+.presenter-stage[data-action="look"] .presenter-sun { transform: translate(0,-10px); }
+.presenter-stage[data-action="react"] .presenter-head { transform: translate(-2px,-3px) rotate(-8deg); }
+.presenter-stage[data-action="react"] .presenter-brows { transform: translateY(-5px); }
+.presenter-stage[data-action="react"] .presenter-upper { transform: rotate(-27deg); }
+.presenter-stage[data-action="react"] .presenter-forearm { transform: rotate(-48deg); }
+#video-stage[data-film-paused] :is(.presenter-camera, .presenter-eyes, .presenter-breath) { animation-play-state: paused; }

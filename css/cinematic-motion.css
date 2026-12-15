@@ -1,0 +1,167 @@
+#video-stage[data-motion-style="cinematic"] {
+    --scene-ink: #080e11;
+    --scene-paper: #fcfbf6;
+    --scene-gutter: 9%;
+}
+
+#video-stage[data-film-shot] .scene-camera-layer { background: #080e11; }
+#video-stage[data-film-shot] #environment-backdrop-layer { display: none; }
+#video-stage[data-film-shot] .scene-camera-layer::after {
+    z-index: 0;
+    background:
+        linear-gradient(180deg, #03080c82 0%, #03101725 29%, transparent 48%, #03060932 76%, #030609bb 100%),
+        radial-gradient(ellipse at 52% 50%, transparent 40%, #0007 100%);
+    mask-image: none;
+}
+#video-stage[data-film-shot] #custom-bg-image-layer {
+    opacity: 1;
+    mask-image: none;
+    transform: scale(1.045);
+    animation: none;
+    will-change: transform;
+}
+#video-stage[data-film-shot] #custom-bg-image-layer.film-shot-enter {
+    --film-start: scale(1.035);
+    --film-end: scale(1.16) translate(-.7%, -.7%);
+    animation: cinema-camera var(--film-shot-length, 6s) cubic-bezier(.27,.38,.28,1) both;
+}
+#video-stage[data-film-shot] .cam-pan-right #custom-bg-image-layer.film-shot-enter {
+    --film-start: scale(1.13) translate(4%, 1%);
+    --film-end: scale(1.13) translate(-3%, -1%);
+}
+#video-stage[data-film-shot] .cam-zoom-out #custom-bg-image-layer.film-shot-enter {
+    --film-start: scale(1.19) translate(0, 1%);
+    --film-end: scale(1.04);
+}
+#video-stage[data-film-shot] .trans-crossfade #custom-bg-image-layer.film-shot-enter {
+    animation: cinema-camera var(--film-shot-length, 6s) ease-out both, cinema-exposure 300ms ease-out both;
+}
+@keyframes cinema-camera {
+    from { transform: var(--film-start); }
+    to { transform: var(--film-end); }
+}
+@keyframes cinema-exposure { from { opacity: .25; } to { opacity: 1; } }
+
+#video-stage[data-motion-style="cinematic"] .stage-brand-line { display: none; }
+#video-stage[data-motion-style="cinematic"] #hook-banner-container {
+    margin: 0;
+    text-align: center;
+}
+#video-stage[data-motion-style="cinematic"] :is(#stage-banner-top, #stage-banner-highlight) {
+    margin-inline: auto;
+    text-align: center;
+    font-size: clamp(14px, 7cqw, 44px);
+    letter-spacing: -.05em;
+}
+#video-stage[data-motion-style="cinematic"] .stage-top { top: 8%; }
+#video-stage[data-motion-style="cinematic"] #subtitle-card-wrapper {
+    inset: 19% 12% auto;
+}
+#video-stage[data-motion-style="cinematic"][data-film-choice] #subtitle-card-wrapper { top: 22%; }
+#video-stage[data-motion-style="cinematic"] #subtitle-card-wrapper > div {
+    padding: 0 .35em;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    font-size: clamp(12px, 5.25cqw, 30px);
+}
+#video-stage[data-motion-style="cinematic"] #subtitle-container {
+    font-weight: 640 !important;
+    text-shadow: 0 2px 3px #000, 0 2px 13px #000, 0 1px 24px #000;
+}
+#video-stage[data-motion-style="cinematic"] #subtitle-container .word-token {
+    color: #ffffffc2;
+    font-weight: 620;
+    transition: color 120ms ease;
+}
+#video-stage[data-motion-style="cinematic"] #subtitle-container .active-word {
+    color: #fff;
+    font-weight: 800;
+}
+#video-stage[data-motion-style="cinematic"] .stage-footer { bottom: 11%; text-align: center; }
+#video-stage[data-motion-style="cinematic"] #stage-bottom-ribbon {
+    display: inline-block;
+    margin-inline: auto;
+    border: 0;
+    background: #091014de;
+    color: var(--scene-accent);
+}
+#video-stage[data-motion-style="cinematic"] #vector-graphic-stage { inset: 34% 11% 20%; }
+#video-stage[data-motion-style="cinematic"][data-film-choice] #vector-graphic-stage { inset-block: 51% 20%; }
+#video-stage[data-motion-style="cinematic"] .editorial-scene-enter {
+    animation-duration: 420ms;
+}
+#video-stage[data-film-paused] :is(#custom-bg-image-layer, .cinema-chat) { animation-play-state: paused; }
+
+.cinema-choices, .cinema-chat {
+    box-sizing: border-box;
+    width: min(100%, 25em);
+    color: #fff;
+    font: 650 clamp(12px, 4.3cqw, 23px)/1.22 "Plus Jakarta Sans", Arial, sans-serif;
+    overflow-wrap: anywhere;
+}
+.cinema-choices { display: grid; gap: .52em; }
+.cinema-choice {
+    display: flex;
+    padding: .48em .65em;
+    align-items: center;
+    gap: .65em;
+    border: 1px solid #cbd6d95e;
+    border-radius: .55em;
+    background: #0b141bfa;
+    box-shadow: 0 5px 16px #0007;
+}
+.cinema-choice span {
+    flex: 0 0 1.68em;
+    padding-block: .28em;
+    text-align: center;
+    border-radius: .28em;
+    background: var(--scene-accent, #f4b270);
+    color: #16100d;
+}
+.cinema-chat {
+    display: grid;
+    gap: .55em;
+    padding: .7em .72em .8em;
+    border: 1px solid #c0efdc52;
+    border-radius: .85em;
+    background: linear-gradient(150deg, #1e3330, #0d191e 80%);
+    box-shadow: 0 18px 46px #0009;
+    transform-origin: 68% 66%;
+    animation: cinema-screen-push var(--film-shot-length, 5s) ease-out both;
+}
+.cinema-chat-top { display: flex; gap: .24em; padding: .08em .07em .46em; border-bottom: 1px solid #a8d8cd31; }
+.cinema-chat-top i { width: .27em; height: .27em; border-radius: 50%; background: #b8dbc794; }
+.cinema-chat-in, .cinema-chat-out, .cinema-chat-action {
+    max-width: 91%;
+    padding: .52em .66em;
+    border-radius: .55em;
+}
+.cinema-chat-in { justify-self: start; background: #2b3c43; }
+.cinema-chat-out { justify-self: end; background: #2a604d; }
+.cinema-chat-action {
+    display: flex;
+    justify-content: space-between;
+    gap: .45em;
+    justify-self: end;
+    background: var(--scene-accent, #a2f3c8);
+    color: #0b231d;
+}
+@keyframes cinema-screen-push { from { transform: scale(.96); } to { transform: scale(1.05); } }
+
+#video-stage[data-motion-style="cinematic"]:is(.aspect-1-1, .aspect-16-9) :is(#stage-banner-top, #stage-banner-highlight) { font-size: clamp(13px, 4.7cqw, 35px); }
+#video-stage[data-motion-style="cinematic"]:is(.aspect-1-1, .aspect-16-9) #subtitle-card-wrapper > div { font-size: clamp(12px, 3.5cqw, 25px); }
+#video-stage[data-motion-style="cinematic"]:is(.aspect-1-1, .aspect-16-9) :is(.cinema-chat, .cinema-choices) { font-size: clamp(9px, 3.2cqw, 18px); }
+#video-stage[data-motion-style="cinematic"].aspect-16-9 .atom-headline-top { width: 100%; }
+#video-stage[data-motion-style="cinematic"].aspect-16-9 #vector-graphic-stage { inset-inline: 24%; }
+
+#video-stage[data-film-shot] #stage-clip-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #080e11;
+}

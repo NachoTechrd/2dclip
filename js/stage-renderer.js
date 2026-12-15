@@ -44,7 +44,7 @@
         function synchronizeAllSceneDurations() {
             if (currentConfig && Array.isArray(currentConfig.scenes)) {
                 currentConfig.scenes.forEach(s => {
-                    if (!s.customAudioUrl) {
+                    if (!s.customAudioUrl && !Array.isArray(s.beatFractions)) {
                         s.duration = calculateNaturalSceneDurationMs(s.script, ttsRate || 1.10);
                     }
                 });
@@ -57,6 +57,35 @@
         // ==========================================================================
         let currentSceneChunks = [];
         let activeChunkIndex = 0;
+        const STAGE_BEAT_FRACTIONS = [0, 0.32, 0.64];
+
+        function getStageBeatFractions(scene, duration) {
+            if (typeof currentConfig !== 'undefined' && currentConfig?.motionStyle === 'editorial' &&
+                typeof ReelMotion !== 'undefined' && ReelMotion.supports(scene)) {
+                return ReelMotion.beats(scene, duration || getSceneDurationMs(scene));
+            }
+            const [middle, end] = Array.isArray(scene?.beatFractions) ? scene.beatFractions : [];
+            return middle > 0 && middle < end && end < 1 &&
+                Number.isFinite(middle) && Number.isFinite(end)
+                ? [0, middle, end]
+                : STAGE_BEAT_FRACTIONS;
+        }
+
+        function setStageBeat(beat, scene) {
+            const graphic = document.getElementById('vector-graphic-stage');
+            graphic.dataset.activeBeat = beat;
+            graphic.classList.remove('stage-beat-1', 'stage-beat-2', 'stage-beat-3');
+            graphic.classList.add(`stage-beat-${beat}`);
+            if (beat !== 3) return;
+
+            const stamp = document.getElementById('stage-rubber-stamp');
+            if (stamp && scene.stampText?.trim()) {
+                stamp.classList.remove('hidden', 'rubber-stamp-slam');
+                void stamp.offsetWidth;
+                stamp.classList.add('rubber-stamp-slam');
+            }
+            if (scene.jailBars) document.getElementById('stage-jail-bars')?.classList.remove('hidden');
+        }
 
         function buildSubtitleChunks(words, maxWords = 5, maxChars = 28) {
             if (!words || words.length === 0) return [];
@@ -91,18 +120,50 @@
             return chunks;
         }
 
+        const IMPACT_KEYWORD_SET = new Set([
+            'CUIDADO', 'ERROR', 'GRATIS', 'SECRETO', 'MINTIERON', 'DINERO', 'IA',
+            'NUNCA', 'SIEMPRE', 'REALIDAD', 'MITO', 'VERDAD', 'FALSO', 'VENTAS',
+            'FUTURO', 'TRAMPA', 'CEREBRO', 'IMPOSIBLE', 'AUTOMATICO', 'AUTOMÁTICO',
+            'AHORRA', 'GANAR', 'PERDER', 'REGLA', 'SOLUCION', 'SOLUCIÓN', 'PRO'
+        ]);
+
+        function isImpactWordToken(word, rawWord) {
+            if (!word) return false;
+            if (/^\d+([.,]\d+)?(%|x|k|m|t|s|ms)?$/i.test(word) || /[\$€%]/.test(rawWord || '')) return true;
+            if (rawWord && rawWord.length >= 3 && rawWord === rawWord.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(rawWord)) return true;
+            return IMPACT_KEYWORD_SET.has(word);
+        }
+
         function renderActiveChunk(chunkIdx) {
             const subContainer = document.getElementById('subtitle-container');
             if (!subContainer || !currentSceneChunks || currentSceneChunks.length === 0) return;
             activeChunkIndex = chunkIdx;
             const chunk = currentSceneChunks[chunkIdx] || [];
 
+            let boostsInChunk = 0;
             subContainer.innerHTML = chunk.map(item => {
                 const w = item.word;
                 const cleanUpper = w.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, '');
-                const isImpact = ['CUIDADO', 'ERROR', 'GRATIS', 'SECRETO', 'MINTIERON', '30', '100%', 'DINERO', 'IA', 'NUNCA'].includes(cleanUpper);
-                return `<span id="w-tok-${item.globalIndex}" data-boost="${isImpact}" class="word-token ${isImpact ? 'keyword-boost' : ''}">${w}</span>`;
+                const useKineticBoosts = !currentConfig.motionStyle || currentConfig.motionStyle === 'classic';
+                let isImpact = false;
+                if (useKineticBoosts && boostsInChunk < 2 && isImpactWordToken(cleanUpper, w)) {
+                    isImpact = true;
+                    boostsInChunk++;
+                }
+                return `<span id="w-tok-${item.globalIndex}" data-boost="${isImpact}" class="word-token ${isImpact ? 'keyword-boost' : ''}">${escapeStageText(w)}</span>`;
             }).join(' ');
+
+            const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (typeof gsap !== 'undefined' && !reduceMotion && !document.getElementById('video-stage')?.hasAttribute('data-reel')) {
+                const tokens = subContainer.querySelectorAll('.word-token');
+                if (tokens && tokens.length > 0) {
+                    gsap.killTweensOf(tokens);
+                    gsap.fromTo(tokens,
+                        { opacity: 0, y: 10, filter: 'blur(6px)' },
+                        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.19, stagger: 0.03, ease: 'power4.out', clearProps: 'filter' }
+                    );
+                }
+            }
         }
 
         function highlightWordIndex(targetIdx, totalWords) {
@@ -118,6 +179,7 @@
             }
 
             const activeChunk = currentSceneChunks[activeChunkIndex] || [];
+            if (isPlaying && presenterPlayback) cuePresenterWord(targetIdx, activeChunk.find(item => item.globalIndex === targetIdx)?.word);
             activeChunk.forEach(item => {
                 const el = document.getElementById(`w-tok-${item.globalIndex}`);
                 if (!el) return;
@@ -131,7 +193,7 @@
                 }
             });
 
-            if (targetIdx === 1 || targetIdx === Math.floor(totalWords / 2)) {
+            if (currentConfig.motionStyle === 'classic' && (targetIdx === 1 || targetIdx === Math.floor(totalWords / 2))) {
                 playSFX('pop');
             }
         }
@@ -150,6 +212,7 @@
         }
 
         function triggerStageBeatVisual(beatNum) {
+            if (currentConfig.motionStyle !== 'classic') return;
             const rig = document.getElementById('camera-rig');
             const flash = document.getElementById('stage-beat-flash');
             if (rig && (beatNum === 1 || beatNum === 2 || beatNum === 3)) {
@@ -351,6 +414,9 @@
                 return scene[transformKey];
             }
             if (propKey === 'stamp') return { x: 0, y: 0, scale: 1 };
+            if (scene.graphicType === 'editorial_image' && !(scene.overlayImg1 && scene.overlayImg2)) {
+                return { x: 0, y: 0, scale: 1 };
+            }
             return propKey === 'overlayImg1' 
                 ? { x: 0, y: 75, scale: 0.85 } 
                 : { x: 70, y: 95, scale: 0.65 };
@@ -852,8 +918,30 @@
             return html;
         }
 
-        function renderScene(index) {
+        function applyReelTheme(stage, url) {
+            const rig = stage.querySelector('#camera-rig');
+            let layer = rig.querySelector('.reel-theme');
+            const src = typeof url === 'string' && (/^https:\/\//i.test(url) ||
+                /^data:image\/(png|jpeg|webp);base64,/i.test(url) || /^\/assets\//.test(url)) ? url : '';
+            if (!stage.hasAttribute('data-reel') || !src) {
+                layer?.remove();
+                return;
+            }
+            if (!layer) {
+                layer = new Image();
+                layer.className = 'reel-theme';
+                layer.alt = '';
+                layer.onerror = () => layer.remove();
+                rig.prepend(layer);
+            }
+            if (layer.getAttribute('src') !== src) layer.src = src;
+        }
+
+        let reelFrame;
+        function renderScene(index, { durationMs, offline = false, manual = false } = {}) {
+            if (reelFrame) cancelAnimationFrame(reelFrame);
             clearWordTimers();
+            hasActiveBoundaryEvents = false;
             const scenes = currentConfig.scenes;
             if (index >= scenes.length) index = 0;
             if (index < 0) index = scenes.length - 1;
@@ -863,6 +951,40 @@
             const stage = document.getElementById('video-stage');
             stage.classList.remove('hl-box', 'hl-pill', 'hl-underline', 'hl-glow', 'hl-tiktok-green', 'hl-mrbeast', 'hl-clean-white', 'hl-red-alert', 'hl-purple-neon');
             stage.classList.add(currentConfig.highlightStyle || 'hl-box');
+
+            const cinematic = currentConfig.motionStyle === 'cinematic';
+            const editorial = currentConfig.motionStyle !== 'classic';
+            const isEditorialGraphic = Object.hasOwn(EDITORIAL_GRAPHICS, scene.graphicType);
+            const reel = currentConfig.motionStyle === 'editorial' && ReelMotion.supports(scene);
+            stage.toggleAttribute('data-reel', reel);
+            applyReelTheme(stage, currentConfig.themeUrl);
+            stage.dataset.motionStyle = cinematic ? 'cinematic' : editorial ? 'editorial' : 'classic';
+            const clipUrl = cinematic ? getSceneClipUrl(scene.clipUrl) : '';
+            stage.toggleAttribute('data-film-shot', cinematic && Boolean(scene.customBgUrl?.trim() || clipUrl));
+            stage.toggleAttribute('data-film-choice', cinematic && scene.graphicType === 'cinematic_choice');
+            stage.toggleAttribute('data-film-paused', cinematic && !isPlaying);
+            stage.style.setProperty('--film-shot-length', `${durationMs || getSceneDurationMs(scene)}ms`);
+            stage.toggleAttribute('data-editorial-graphic', isEditorialGraphic);
+            stage.toggleAttribute('data-story-shot', scene.graphicType === 'story_actor');
+            stage.toggleAttribute('data-presenter', scene.graphicType === 'presenter_desk');
+            stage.toggleAttribute('data-figure-shot', Object.hasOwn(FIGURE_SHOTS, scene.graphicType));
+            const accent = currentConfig.brandColors?.primary || scene.headlineColor;
+            stage.style.setProperty('--scene-accent', /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent || '')
+                ? `color-mix(in srgb, ${accent} 65%, #fff0f7)` : '');
+            const titleLength = Math.max(scene.bannerTop?.length || 0, scene.bannerHighlight?.length || 0);
+            stage.style.setProperty('--editorial-headline-size', `${Math.max(4.75, Math.min(8.55, 163 / Math.max(1, titleLength)))}cqw`);
+
+            const subtitleCard = document.getElementById('subtitle-card-wrapper');
+            const subtitleParent = editorial ? stage : stage.querySelector('.stage-top');
+            if (subtitleCard.parentElement !== subtitleParent) subtitleParent.append(subtitleCard);
+
+            const logo = document.getElementById('stage-brand-logo');
+            const logoUrl = currentConfig.logoUrl?.trim() || '';
+            if (logo) {
+                if (logoUrl) logo.src = logoUrl;
+                else logo.removeAttribute('src');
+                logo.classList.toggle('hidden', !logoUrl);
+            }
 
             const cameraRig = document.getElementById('camera-rig');
             cameraRig.className = 'scene-camera-layer';
@@ -879,25 +1001,49 @@
             }
 
             const envLayer = document.getElementById('environment-backdrop-layer');
-            envLayer.innerHTML = buildEnvironmentBackdropHTML(scene.environment || 'env_door_room');
+            envLayer.innerHTML = editorial && isEditorialGraphic ? '' : buildEnvironmentBackdropHTML(scene.environment || 'env_door_room');
 
             const customImgEl = document.getElementById('custom-bg-image-layer');
+            customImgEl.classList.remove('film-shot-enter');
             if (scene.customBgUrl && scene.customBgUrl.trim() !== '') {
                 customImgEl.src = scene.customBgUrl;
                 customImgEl.classList.remove('hidden');
+                if (cinematic) {
+                    void customImgEl.offsetWidth;
+                    customImgEl.classList.add('film-shot-enter');
+                }
             } else {
                 customImgEl.classList.add('hidden');
             }
 
-            updateContextualParticles(scene.environment);
-            updateAmbientOrbs(scene.environment);
+            const clip = document.getElementById('stage-clip-video');
+            clip.pause();
+            clip.classList.add('hidden');
+            if (clipUrl) {
+                clip.onloadeddata = () => clip.classList.remove('hidden');
+                clip.onerror = () => clip.classList.add('hidden');
+                if (clip.getAttribute('src') !== clipUrl) clip.src = clipUrl;
+                else if (clip.readyState >= 2) {
+                    clip.currentTime = 0;
+                    clip.classList.remove('hidden');
+                }
+                if (isPlaying) clip.play().catch(() => {});
+            } else if (clip.hasAttribute('src')) {
+                clip.removeAttribute('src');
+                clip.load();
+            }
+
+            if (!editorial) {
+                updateContextualParticles(scene.environment);
+                updateAmbientOrbs(scene.environment);
+            }
 
             const setTextIfPresent = (id, value) => {
                 const el = document.getElementById(id);
                 if (el) el.textContent = value;
             };
-            setTextIfPresent('stage-top-domain', `🌐 ${currentConfig.domain || 'nakkio.com'}`);
-            setTextIfPresent('stage-top-tag', currentConfig.brand || '@nachotechrd');
+            setTextIfPresent('stage-top-domain', editorial ? (currentConfig.domain || '') : `🌐 ${currentConfig.domain || 'nakkio.com'}`);
+            setTextIfPresent('stage-top-tag', editorial ? (currentConfig.brand || '') : (currentConfig.brand || '@nachotechrd'));
             setTextIfPresent('brand-watermark', `${currentConfig.brand || ''} • ${currentConfig.domain || 'nakkio.com'}`);
             setTextIfPresent('scene-counter-badge', `Escena ${index + 1}/${scenes.length}`);
             setTextIfPresent('total-scenes-count', scenes.length);
@@ -906,11 +1052,14 @@
             renderProgressBars();
 
             const bannerEl = document.getElementById('hook-banner-container');
+            const hlColor = /^#[0-9a-f]{3,8}$/i.test(String(scene.headlineColor || '').trim())
+                ? scene.headlineColor.trim()
+                : '#fde047';
             if (scene.bannerTop || scene.bannerHighlight) {
                 bannerEl.innerHTML = `
                     <div class="spring-pop atom-headline-top leading-[1.08] px-1">
-                        ${scene.bannerTop ? `<div id="stage-banner-top" class="nt-stage-text-editable text-lg sm:text-xl font-black text-white uppercase tracking-tight" data-field="bannerTop" contenteditable="true" spellcheck="false" title="✏️ Clic para editar texto">${scene.bannerTop}</div>` : ''}
-                        ${scene.bannerHighlight ? `<div id="stage-banner-highlight" class="nt-stage-text-editable text-xl sm:text-2xl font-black text-yellow-300 uppercase tracking-tight" data-field="bannerHighlight" contenteditable="true" spellcheck="false" title="✏️ Clic para editar texto">${scene.bannerHighlight}</div>` : ''}
+                        ${scene.bannerTop ? `<div id="stage-banner-top" class="nt-stage-text-editable text-base sm:text-lg font-extrabold text-white/95 uppercase tracking-tight" data-field="bannerTop" contenteditable="true" spellcheck="false" title="✏️ Clic para editar texto">${escapeStageText(scene.bannerTop)}</div>` : ''}
+                        ${scene.bannerHighlight ? `<div id="stage-banner-highlight" style="color:${hlColor}" class="nt-stage-text-editable text-2xl sm:text-3xl font-black uppercase tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.85)]" data-field="bannerHighlight" contenteditable="true" spellcheck="false" title="✏️ Clic para editar texto">${escapeStageText(scene.bannerHighlight)}</div>` : ''}
                     </div>
                 `;
             } else {
@@ -918,35 +1067,47 @@
             }
 
             const words = (scene.script || '').trim().split(/\s+/).filter(Boolean);
-            currentSceneChunks = buildSubtitleChunks(words, 5, 28);
+            subtitleCard.classList.toggle('hidden', words.length === 0);
+            document.getElementById('subtitle-container').replaceChildren();
+            currentSceneChunks = reel ? ReelMotion.chunks(words) :
+                cinematic ? buildSubtitleChunks(words, 6, 33) : buildSubtitleChunks(words, 5, 28);
             activeChunkIndex = 0;
             renderActiveChunk(0);
 
-            // Build weighted cadence fallback for all browsers:
-            let accumulatedMs = 60;
-            words.forEach((w, i) => {
+            // Use boundary events when available and weight the fallback by syllable length and punctuation.
+            const wordWeights = words.map(w => {
                 const cleanLen = w.replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ]/g, '').length;
                 let wordWeight = Math.max(160, cleanLen * 68);
                 if (/[.,!?:;]/.test(w)) {
                     wordWeight += /[.?!]/.test(w) ? 350 : 180;
                 }
-                const wordDuration = wordWeight / (ttsRate || 1.10);
-
+                return wordWeight;
+            });
+            const totalWeight = wordWeights.reduce((sum, weight) => sum + weight, 0);
+            const scale = durationMs && totalWeight ? Math.max(0, durationMs - 350) / totalWeight : 1 / (ttsRate || 1.10);
+            let accumulatedMs = 60;
+            const alignment = offline && Array.isArray(scene.elevenWordTimings) && scene.elevenWordTimings.length === words.length &&
+                scene.elevenWordTimings.every((item, i) => item?.wordIndex === i && Number.isFinite(item.startMs) && item.startMs >= 0)
+                ? scene.elevenWordTimings : null;
+            const lengthMs = durationMs || getSceneDurationMs(scene);
+            const starts = reel ? ReelMotion.wordStarts(scene, lengthMs) : null;
+            if (reel) highlightWordIndex(0, words.length);
+            if (!manual) wordWeights.forEach((weight, i) => {
                 const t = setTimeout(() => {
-                    if (!hasActiveBoundaryEvents) {
+                    if (offline || !hasActiveBoundaryEvents) {
                         highlightWordIndex(i, words.length);
                     }
-                }, accumulatedMs);
+                }, starts ? starts[i] : alignment ? alignment[i].startMs : accumulatedMs);
                 wordTimers.push(t);
 
-                accumulatedMs += wordDuration;
+                accumulatedMs += weight * scale;
             });
 
             const ribbonEl = document.getElementById('bottom-ribbon-container');
             if (scene.bottomRibbon && scene.bottomRibbon.trim() !== '') {
                 ribbonEl.innerHTML = `
                     <div id="stage-bottom-ribbon" class="spring-pop inline-block bg-gradient-to-r from-red-600 to-rose-600 text-white font-black text-[11px] sm:text-xs px-3.5 py-1.5 rounded-lg shadow-xl border border-white/40 uppercase tracking-wide transform -rotate-1 nt-stage-text-editable" data-field="bottomRibbon" contenteditable="true" spellcheck="false" title="✏️ Clic para editar cinta">
-                        ${scene.bottomRibbon}
+                        ${escapeStageText(scene.bottomRibbon)}
                     </div>
                 `;
             } else {
@@ -957,7 +1118,7 @@
             if (scene.timerBadge && scene.timerBadge.trim() !== '') {
                 timerEl.innerHTML = `
                     <div id="stage-timer-badge" class="spring-pop-2 w-11 h-11 rounded-full bg-black/85 border-2 border-white/85 text-white font-black text-xs flex items-center justify-center shadow-2xl nt-stage-text-editable" data-field="timerBadge" contenteditable="true" spellcheck="false" title="✏️ Clic para editar badge">
-                        ${scene.timerBadge}
+                        ${escapeStageText(scene.timerBadge)}
                     </div>
                 `;
             } else {
@@ -965,10 +1126,63 @@
             }
 
             const graphicContainer = document.getElementById('vector-graphic-stage');
-            graphicContainer.innerHTML = buildVectorGraphicHTML(scene);
-            graphicContainer.setAttribute('data-active-beat', '1');
-            graphicContainer.classList.remove('stage-beat-2', 'stage-beat-3');
-            graphicContainer.classList.add('stage-beat-1');
+            graphicContainer.innerHTML = reel ? '<canvas width="900" height="820"></canvas>' :
+                isEditorialGraphic ? buildEditorialGraphic(scene, currentConfig.aspectRatio) : buildVectorGraphicHTML(scene);
+            mountStoryShot(graphicContainer, scene, durationMs || getSceneDurationMs(scene), isPlaying);
+            mountPresenter(graphicContainer.querySelector('.presenter-stage'), scene);
+            const initialBeat = editorial && isEditorialGraphic && !isPlaying ? 3 : 1;
+            graphicContainer.dataset.activeBeat = initialBeat;
+            graphicContainer.classList.remove('stage-beat-1', 'stage-beat-2', 'stage-beat-3', 'editorial-scene-enter');
+            graphicContainer.classList.add(`stage-beat-${initialBeat}`);
+            if (reel) {
+                const canvas = graphicContainer.firstElementChild;
+                if (index === 0 && currentConfig.productImageUrl && currentConfig.scenes.every(ReelMotion.supports)) {
+                    const product = new Image();
+                    product.className = 'reel-product';
+                    product.alt = '';
+                    product.onerror = () => product.remove();
+                    product.src = currentConfig.productImageUrl;
+                    bannerEl.prepend(product);
+                }
+                const fractions = getStageBeatFractions(scene, lengthMs);
+                canvas.fractions = fractions;
+                const color = /^#[0-9a-f]{6}$/i.test(accent || '') ? accent : '#47dcff';
+                const rgb = color.slice(1).match(/../g).map(h => parseInt(h, 16));
+                const bright = rgb[0]*.3 + rgb[1]*.59 + rgb[2]*.11 > 135;
+                const ink = bright ? color : '#' + rgb.map(v => Math.round(v*.55+115).toString(16)).join('');
+                stage.style.setProperty('--reel-color', ink);
+                canvas.setAttribute('aria-label', [scene.card1, scene.card2, scene.card3].filter(Boolean).join('. '));
+                const reduce = !offline && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                canvas.seek = ms => {
+                    const progress = ReelMotion.clamp(ms / lengthMs);
+                    const elapsed = (index + progress) / scenes.length;
+                    stage.style.setProperty('--reel-zoom', String(1.02 + .1 * elapsed));
+                    stage.style.setProperty('--reel-x', (42 + 16*progress)+'%');
+                    const arrival = reduce ? 1 : ReelMotion.ease(ms/440);
+                    const exit = isPlaying && !reduce && index < scenes.length-1 ? ReelMotion.ease((ms-lengthMs+180)/270) : 0;
+                    canvas.style.transform = 'translateY(' + ((1-arrival)*4-exit*3) + '%)';
+                    canvas.style.opacity = (0.72 + 0.28*arrival) * (1 - exit*.7);
+                    const picture = bannerEl.querySelector('.reel-product');
+                    if (picture) picture.style.transform = 'scale(' + (0.9 + .1*arrival + .05*progress) + ')';
+                    if (manual) {
+                        const index = Math.max(0, starts.findLastIndex(start => start <= ms));
+                        highlightWordIndex(index, words.length);
+                    }
+                    drawReelGraphic(canvas, scene, reduce ? lengthMs : ms, lengthMs, fractions, ink);
+                };
+                const start = performance.now();
+                function advance() {
+                    if (!isPlaying || !canvas.isConnected) return;
+                    const ms = performance.now() - start;
+                    canvas.seek(ms);
+                    if (ms < lengthMs) reelFrame = requestAnimationFrame(advance);
+                }
+                canvas.seek(isPlaying ? 0 : lengthMs);
+                if (!manual && isPlaying && !reduce) reelFrame = requestAnimationFrame(advance);
+            } else if (editorial) {
+                void graphicContainer.offsetWidth;
+                graphicContainer.classList.add('editorial-scene-enter');
+            }
 
             // Props Reset: El sello espera oculto si se reproduce, o se muestra en preview estático si se edita en pausa
             const stampEl = document.getElementById('stage-rubber-stamp');
@@ -999,16 +1213,57 @@
             initStageInlineTextEditing();
 
             renderDualOverlayLayer(scene);
+            if (!reel) runGsapSceneChoreography(graphicContainer, bannerEl, ribbonEl, timerEl);
             animateLiveMoneyTicker();
-            preloadSceneSFX(scene);
-
-            playCustomOrSynthSFX(scene.sfx || 'whoosh', isPlaying ? 1 : 0);
-            if (isPlaying) {
-                playSceneSoundtrack(scene);
+            if (!offline) {
+                preloadSceneSFX(scene);
+                if (isPlaying || !editorial) {
+                    playCustomOrSynthSFX(scene.sfx || (editorial ? 'none' : 'whoosh'), isPlaying ? 1 : 0);
+                }
+                if (isPlaying) playSceneSoundtrack(scene);
             }
 
             renderSceneTabsStrip();
             saveStateToLocalStorage();
+        }
+
+        function runGsapSceneChoreography(graphicContainer, bannerEl, ribbonEl, timerEl) {
+            if (typeof gsap === 'undefined') return;
+            if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+            try {
+                // Curvas decisivas sin rebote (Impeccable animate.md: expo.out / power4.out)
+                if (bannerEl && bannerEl.firstElementChild) {
+                    gsap.killTweensOf(bannerEl.firstElementChild);
+                    gsap.fromTo(bannerEl.firstElementChild,
+                        { opacity: 0, y: 14, filter: 'blur(6px)' },
+                        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.34, ease: 'expo.out', clearProps: 'filter' }
+                    );
+                }
+                if (graphicContainer && graphicContainer.firstElementChild) {
+                    const hero = graphicContainer.firstElementChild;
+                    gsap.killTweensOf(hero);
+                    gsap.fromTo(hero,
+                        { opacity: 0, y: 18, scale: 0.94 },
+                        { opacity: 1, y: 0, scale: 1, duration: 0.44, ease: 'expo.out' }
+                    );
+                    const subActors = graphicContainer.querySelectorAll('.spring-pop, .spring-pop-1, .spring-pop-2, .actor-beat-1, .actor-beat-2');
+                    if (subActors && subActors.length > 0) {
+                        gsap.killTweensOf(subActors);
+                        gsap.fromTo(subActors,
+                            { opacity: 0, y: 10 },
+                            { opacity: 1, y: 0, duration: 0.34, stagger: 0.05, delay: 0.06, ease: 'power4.out' }
+                        );
+                    }
+                }
+                const bottomEls = [ribbonEl?.firstElementChild, timerEl?.firstElementChild].filter(Boolean);
+                if (bottomEls.length > 0) {
+                    gsap.killTweensOf(bottomEls);
+                    gsap.fromTo(bottomEls,
+                        { opacity: 0, y: 10, scale: 0.96 },
+                        { opacity: 1, y: 0, scale: 1, duration: 0.3, stagger: 0.05, delay: 0.1, ease: 'power4.out' }
+                    );
+                }
+            } catch (e) {}
         }
 
         function renderProgressBars() {

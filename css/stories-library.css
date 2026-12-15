@@ -1,0 +1,28 @@
+﻿:root { color-scheme:dark; font:16px/1.45 "Instrument Sans",system-ui,sans-serif; color:#eee9dd; background:#171917; }
+* { box-sizing:border-box; }
+body { margin:0; }
+header,main { width:min(1100px,92vw); margin:auto; }
+header { display:flex; align-items:center; justify-content:space-between; padding:1rem 0; border-bottom:1px solid #45473e; }
+a { color:inherit; text-underline-offset:.3em; }
+.brand { font-weight:850; font-size:1.3rem; text-decoration:none; letter-spacing:-.06em; }
+header>a:last-child,.links a { font-size:.88rem; }
+.screening { display:grid; grid-template-columns:1fr minmax(220px,35%); align-items:center; gap:clamp(1.5rem,5vw,5rem); padding:2rem 0; }
+.bill { max-width:38rem; }
+.bill span,.film-item small { color:#dfb27c; font-size:.78rem; font-weight:650; }
+h1,h2 { font-family:"Instrument Serif",Georgia,serif; font-weight:normal; line-height:.99; margin:.4em 0; letter-spacing:-.035em; }
+h1 { font-size:clamp(2.3rem,6.5vw,5.8rem); }
+.bill p { max-width:30rem; color:#d0cabb; line-height:1.5; font-size:clamp(1rem,1.8vw,1.22rem); }
+.links { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; margin-top:1.75rem; }
+.links a:first-child { text-decoration:none; padding:.65rem 1rem; background:#f2cd95; color:#2d241a; border-radius:5px; font-weight:700; }
+[hidden] { display:none!important; }
+.projection { display:flex; justify-content:center; }
+video { height:min(57vh,560px); max-width:100%; aspect-ratio:9/16; border-radius:9px; background:#0e100f; object-fit:contain; }
+.projection iframe { width:auto; height:min(57vh,560px); max-width:100%; aspect-ratio:9/16; border:0; border-radius:9px; }
+.collection { border-top:1px solid #45473e; padding:1rem 0 4rem; }
+h2 { font-size:2.3rem; margin:.35em 0 .7em; }
+.films { display:grid; grid-template-columns:repeat(auto-fill,minmax(142px,1fr)); gap:1.4rem 1rem; }
+.film-item { text-decoration:none; display:grid; align-content:start; gap:.25rem; }
+.film-item img { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:5px; margin-bottom:.3rem; }
+.film-item[aria-current="true"] img { outline:2px solid #f2cd95; outline-offset:3px; }
+.film-item strong { line-height:1.2; }
+@media(max-width:650px) { .screening { grid-template-columns:1fr; gap:1rem; }.projection { grid-row:1; } video { height:min(48svh,430px); }.links { margin-top:.8rem; }.films { grid-template-columns:repeat(2,1fr); } }
