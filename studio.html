@@ -100,7 +100,7 @@
 
         <!-- Global Studio Actions (Ultra-clean: 3 primary buttons + 1 More menu) -->
         <div class="flex items-center gap-2 shrink-0">
-            <button onclick="openGeminiModal()" class="gemini-btn-glow px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-black flex items-center gap-1.5 shadow-lg transition whitespace-nowrap" title="Crea un video completo con Azure GPT-5.6 + gpt-image-2 o Gemini">
+            <button onclick="openGeminiModal()" class="gemini-btn-glow px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-black flex items-center gap-1.5 shadow-lg transition whitespace-nowrap" title="Crea un video completo con Azure o Gemini">
                 <span>✨</span> Crear con IA
             </button>
             <button onclick="saveCurrentProjectToCloud()" id="btn-cloud-save" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center gap-1 shadow-md transition whitespace-nowrap" title="Guarda tu proyecto en MongoDB Atlas">
@@ -1113,18 +1113,18 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                     </div>
                     <div>
                         <h3 class="text-base font-black text-white leading-tight">
-                            Director IA: Azure GPT-5.6 &amp; Gemini
+                            Director IA: Azure &amp; Gemini
                         </h3>
-                        <p class="text-[11px] text-cyan-300 font-bold">Guion viral, ortografía perfecta, ganchos e imágenes con gpt-image-2</p>
+                        <p class="text-[11px] text-cyan-300 font-bold">Crea el guion, anima las escenas y añade un fondo relacionado con el tema.</p>
                     </div>
                 </div>
                 <button onclick="closeGeminiModal()" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
             </div>
 
-            <!-- AI ENGINE SWITCHER (AZURE GPT-5.6 / GOOGLE GEMINI) -->
+            <!-- AI ENGINE SWITCHER (AZURE / GOOGLE GEMINI) -->
             <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-700/80 relative z-10">
                 <button type="button" id="ai-engine-btn-azure" onclick="setAIGeneratorEngine('azure')" class="py-2 px-3 rounded-lg text-xs font-black bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow transition">
-                    🔷 Azure GPT-5.6 (Vercel / Foundry)
+                    🔷 Azure (Vercel / Foundry)
                 </button>
                 <button type="button" id="ai-engine-btn-gemini" onclick="setAIGeneratorEngine('gemini')" class="py-2 px-3 rounded-lg text-xs font-black text-slate-300 hover:text-white transition">
                     ✨ Google Gemini Flash
@@ -1135,7 +1135,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
             <div id="azure-engine-info-box" class="bg-sky-950/40 border border-sky-500/40 rounded-2xl p-3 space-y-2 relative z-10">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-[11px] font-black text-sky-300 flex items-center gap-1.5">
-                        <span>🎬</span> Modo Director Automático Azure (<code class="text-cyan-200">gpt-5.6-sol + gpt-image-2</code>)
+                        <span>🎬</span> Director automático de Azure
                     </span>
                     <div class="flex items-center gap-2">
                         <span id="azure-key-status" class="text-[10px] font-bold text-slate-400"></span>
@@ -1440,21 +1440,21 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                 <!-- Azure AI Foundry / OpenAI -->
                 <div class="bg-sky-950/30 border border-sky-500/40 rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between">
-                        <label class="text-[11px] font-black uppercase text-sky-300">🔷 Azure AI Foundry (Texto GPT-5.6 + Imagen gpt-image-2)</label>
+                        <label class="text-[11px] font-black uppercase text-sky-300">🔷 Azure AI Foundry (texto e imagen)</label>
                         <button type="button" onclick="testAzureDeployment('modal-azure-status')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-[10px] font-bold">Probar Azure</button>
                     </div>
                     <p class="text-[10px] text-slate-400">Si ya configuraste <code class="text-sky-300">AZURE_OPENAI_*</code> en Vercel, puedes dejar estos campos en blanco y el servidor usará los de Vercel automáticamente.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input id="modal-azure-endpoint-input" type="text" placeholder="Endpoint (opcional, ej: https://nachotechrd-3587.openai.azure.com)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-white focus:outline-none focus:border-sky-400">
                         <input id="modal-azure-key-input" type="password" placeholder="Azure API Key (opcional si está en Vercel)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-white focus:outline-none focus:border-sky-400">
-                        <input id="modal-azure-chat-dep-input" type="text" placeholder="Deployment Texto (nt-2d-clip-gpt-5.6-sol-1)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-sky-200 focus:outline-none focus:border-sky-400">
-                        <input id="modal-azure-img-dep-input" type="text" placeholder="Deployment Imagen (gpt-image-2)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-sky-200 focus:outline-none focus:border-sky-400">
+                        <input id="modal-azure-chat-dep-input" type="text" placeholder="Nombre del despliegue de texto" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-sky-200 focus:outline-none focus:border-sky-400">
+                        <input id="modal-azure-img-dep-input" type="text" placeholder="Nombre del despliegue de imagen" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-sky-200 focus:outline-none focus:border-sky-400">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                         <input id="modal-azure-speech-key-input" type="password" placeholder="Azure Speech Key (para voces Neurales)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-cyan-200 focus:outline-none focus:border-sky-400">
                         <input id="modal-azure-speech-region-input" type="text" placeholder="Región Azure Speech (ej: eastus, eastus2)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono-code text-cyan-200 focus:outline-none focus:border-sky-400">
                     </div>
-                    <div id="modal-azure-status" class="text-[10px] text-slate-400">Soporta GPT-5.6-sol, gpt-image-2 y voces Azure Neurales.</div>
+                    <div id="modal-azure-status" class="text-[10px] text-slate-400">Deja los campos vacíos para usar la configuración del servidor.</div>
                 </div>
 
                 <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-2">
@@ -1508,7 +1508,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
             <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
                 <input id="ingredients-search-input" type="text" oninput="filterIngredientsGallery(this.value)" placeholder="Buscar personaje, cohete, dinero, WhatsApp, seguridad, cerebro..." class="flex-1 min-w-[200px] bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-400">
                 <button type="button" onclick="closeIngredientsGallery(); openAzureImageModal(activeIngredientTargetProp);" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-black shadow-lg">
-                    🪄 Crear con Azure gpt-image-2
+                    🪄 Crear con Azure
                 </button>
             </div>
 
@@ -1517,13 +1517,13 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
         </div>
     </div>
 
-    <!-- MODAL GENERADOR DE IMÁGENES AZURE (gpt-image-2) -->
+    <!-- MODAL GENERADOR DE IMÁGENES AZURE -->
     <div id="azure-image-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-[#0b1120] border-2 border-sky-500/60 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
                     <h3 class="text-base font-black text-white flex items-center gap-2">
-                        <span>🎨</span> Generador de Imagen IA (Azure gpt-image-2)
+                        <span>🎨</span> Generador de Imagen IA (Azure)
                     </h3>
                     <p id="azure-img-target-label" class="text-[11px] text-sky-300 font-bold">Se guarda automáticamente en Cloudinary y en tus Ingredientes Reciclables</p>
                 </div>

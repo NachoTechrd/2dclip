@@ -331,7 +331,7 @@
                             <span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(34,211,238,0.18);font-size:20px;flex-shrink:0;">✨</span>
                             <div>
                                 <div class="font-black text-white text-xs sm:text-sm">Crear Video Automático con Director IA</div>
-                                <div class="text-[11px] text-cyan-200 leading-snug">Arma un clip nuevo desde 1 idea (o random) usando tus 33 SVG, FXS, gpt-image-2 y voz automática.</div>
+                                <div class="text-[11px] text-cyan-200 leading-snug">Convierte una idea en un clip con animaciones, efectos de sonido, un fondo temático y voz automática.</div>
                             </div>
                         </div>
                         <span class="px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-black text-[11px] whitespace-nowrap">Crear ➔</span>
@@ -820,7 +820,7 @@
                                         <input type="file" accept="image/*" onchange="uploadOverlayImage(event, 'overlayImg1')" class="hidden">
                                     </label>
                                     <button type="button" onclick="openIngredientsGallery('overlayImg1')" class="bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 rounded-lg px-1.5 py-1 text-[10px] font-extrabold text-cyan-200 truncate">🎨 Galería</button>
-                                    <button type="button" onclick="openAzureImageModal('overlayImg1')" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 rounded-lg px-1.5 py-1 text-[10px] font-extrabold text-sky-200 truncate" title="Generar ilustración con Azure gpt-image-2">🪄 IA Azure</button>
+                                    <button type="button" onclick="openAzureImageModal('overlayImg1')" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 rounded-lg px-1.5 py-1 text-[10px] font-extrabold text-sky-200 truncate" title="Generar ilustración con Azure">🪄 IA Azure</button>
                                 </div>
                                 <select onchange="selectOverlayAsset(this.value, 'overlayImg1')" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[9px] text-slate-300 truncate">
                                     ${getAssetOptionsHTML(scene.overlayImg1)}
@@ -846,7 +846,7 @@
                                         <input type="file" accept="image/*" onchange="uploadOverlayImage(event, 'overlayImg2')" class="hidden">
                                     </label>
                                     <button type="button" onclick="openIngredientsGallery('overlayImg2')" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg px-1.5 py-1 text-[10px] font-extrabold text-amber-200 truncate">🎨 Galería</button>
-                                    <button type="button" onclick="openAzureImageModal('overlayImg2')" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 rounded-lg px-1.5 py-1 text-[10px] font-extrabold text-sky-200 truncate" title="Generar ilustración con Azure gpt-image-2">🪄 IA Azure</button>
+                                    <button type="button" onclick="openAzureImageModal('overlayImg2')" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 rounded-lg px-1.5 py-1 text-[10px] font-extrabold text-sky-200 truncate" title="Generar ilustración con Azure">🪄 IA Azure</button>
                                 </div>
                                 <select onchange="selectOverlayAsset(this.value, 'overlayImg2')" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[9px] text-slate-300 truncate">
                                     ${getAssetOptionsHTML(scene.overlayImg2)}
@@ -917,7 +917,7 @@
                                 <input type="file" accept="image/*" onchange="uploadSceneCustomBg(event)" class="hidden">
                             </label>
                             <button type="button" onclick="openIngredientsGallery('customBgUrl')" class="px-2 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold" title="Elegir de la Galería Visual">🎨</button>
-                            <button type="button" onclick="openAzureImageModal('customBgUrl')" class="px-2 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-[11px] font-bold" title="Generar Fondo IA con Azure gpt-image-2">🪄</button>
+                            <button type="button" onclick="openAzureImageModal('customBgUrl')" class="px-2 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-[11px] font-bold" title="Generar Fondo IA con Azure">🪄</button>
                             ${scene.customBgUrl ? `<button onclick="updateSceneField('customBgUrl', ''); renderActiveSceneEditor();" class="px-2 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold">✕</button>` : ''}
                         </div>
                     </div>

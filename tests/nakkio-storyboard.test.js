@@ -18,6 +18,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
 
 const storyboardHandler = require('../api/nakkio-storyboard');
 const webDirector = require('../api/azure-ai');
+const azureImage = require('../api/azure-image');
 
 function makeResCapture() {
   let statusCode = 0;
@@ -65,6 +66,31 @@ test('Crear con IA y Nakkio usan el mismo director, modelo y fondo de proyecto',
     assert.equal(calls[0].url,calls[1].url);
     assert.equal(calls[0].body.model,calls[1].body.model);
     for (const call of calls) assert.match(call.body.messages[0].content,/themePrompt/);
+  } finally { global.fetch = original; }
+});
+
+test('el fondo FLUX de Nakkio se solicita una sola vez con las dimensiones de cada formato', async () => {
+  const original = global.fetch;
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push({url, body:JSON.parse(options.body)});
+    return {ok:true,json:async()=>({sample:'https://cdn.example.com/image.webp'})};
+  };
+  try {
+    for (const [size,aspectRatio,w,h] of [['1024x1536','9:16',768,1344],['1024x1024','1:1',1024,1024],
+      ['1536x1024','16:9',1344,768],['1024x1536','4:5',896,1120]]) {
+      const cap = makeResCapture();
+      await azureImage({method:'POST',headers:{},body:{size,aspectRatio,prompt:'Tienda',style:'editorial',
+        azureEndpoint:'https://demo.openai.azure.com/openai/v1',azureApiKey:'test-key',
+        azureImageDeployment:'Nakkio-FLUX.2-pro'}},cap.res);
+      assert.equal(cap.getStatus(),200);
+      assert.equal(cap.getBody().url,'https://cdn.example.com/image.webp');
+      const {url,body} = calls.at(-1);
+      assert.equal(url,'https://demo.services.ai.azure.com/providers/blackforestlabs/v1/flux-2-pro?api-version=preview');
+      assert.deepEqual([body.width,body.height],[w,h]);
+      assert.match(body.prompt,/Tienda.*Leave the center uncluttered/);
+    }
+    assert.equal(calls.length,4);
   } finally { global.fetch = original; }
 });
 

@@ -1,4 +1,4 @@
-// api/azure-image.js - Generación de Ilustraciones 2.5D y Fondos con Azure OpenAI (gpt-image-2) + Cloudinary
+// Ilustraciones y fondos con Azure Foundry y Cloudinary.
 const { getUserSettingsFromRequest, getAzureConfig, buildAzureCandidateUrls, uploadToCloudinary } = require('./_shared');
 
 function buildStyledImagePrompt(userPrompt, stylePreset = 'vector25d') {
@@ -39,21 +39,33 @@ module.exports = async function handler(req, res) {
     }
 
     const styledPrompt = buildStyledImagePrompt(prompt, style);
-    const candidates = buildAzureCandidateUrls(azConfig.endpoint, azConfig.imageDeployment, 'image');
+    let candidates = buildAzureCandidateUrls(azConfig.endpoint, azConfig.imageDeployment, 'image');
     if (candidates.length === 0) {
         return res.status(400).json({ error: 'AZURE_OPENAI_ENDPOINT inválido.' });
     }
 
+    // Misma ruta y dimensiones que aiImageGeneration de Nakkio. FLUX recibe ancho y alto.
+    const flux = /^Nakkio-FLUX\.2-(pro|flex)$/i.exec(azConfig.imageDeployment);
+    if (flux) {
+        const service = new URL(candidates[0].url);
+        service.hostname = service.hostname.replace(/\.openai\.azure\.com$/i, '.services.ai.azure.com');
+        const variant = flux[1].toLowerCase();
+        candidates = [{ url: `${service.origin}/providers/blackforestlabs/v1/flux-2-${variant}?api-version=preview` }];
+    }
+    const [width, height] = size === '1024x1024' ? [1024,1024] : size === '1536x1024' ? [1344,768]
+        : body.aspectRatio === '4:5' ? [896,1120] : [768,1344];
     let generatedItem = null;
     let usedEndpoint = '';
     let lastError = '';
 
     for (const candidate of candidates) {
         const sizeCandidates = size === '1024x1536' ? ['1024x1536', '1024x1792', '1024x1024'] : [size, '1024x1024'];
-        const uniqueSizes = [...new Set(sizeCandidates)];
+        const uniqueSizes = flux ? [size] : [...new Set(sizeCandidates)];
 
         for (const trySize of uniqueSizes) {
-            const payloadVariants = [
+            const payloadVariants = flux ? [
+                { prompt: styledPrompt.slice(0,4000), width, height, output_format: 'png', model: azConfig.imageDeployment }
+            ] : [
                 { prompt: styledPrompt, n: 1, size: trySize, quality },
                 { prompt: styledPrompt, n: 1, size: trySize }
             ];
@@ -68,14 +80,16 @@ module.exports = async function handler(req, res) {
                         headers: {
                             'Content-Type': 'application/json',
                             'api-key': azConfig.apiKey,
-                            'Authorization': `Bearer ${azConfig.apiKey}`
+                            ...(!flux && { 'Authorization': `Bearer ${azConfig.apiKey}` })
                         },
                         body: JSON.stringify(pVar)
                     });
 
                     if (resp.ok) {
                         const data = await resp.json().catch(() => null);
-                        const item = data?.data?.[0];
+                        const output = data?.image || data?.sample;
+                        const item = data?.data?.[0] || (flux && typeof output === 'string' &&
+                            (/^https:\/\//i.test(output) ? { url: output } : { b64_json: output }));
                         if (item && (item.b64_json || item.url)) {
                             generatedItem = item;
                             usedEndpoint = candidate.url;

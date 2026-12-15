@@ -50,7 +50,7 @@
             if (azStatusEl) {
                 const creds = typeof getAzureClientPayload === 'function' ? getAzureClientPayload() : {};
                 if (creds.azureApiKey || window.__NT_SERVER_KEY_STATUS__.azure) {
-                    azStatusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Listo en Servidor (${azRes.value?.chatDeployment || 'gpt-5.6-sol'} + ${azRes.value?.imageDeployment || 'gpt-image-2'})</span>`;
+                    azStatusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Listo en Servidor (${azRes.value?.chatDeployment || 'texto'} + ${azRes.value?.imageDeployment || 'imagen de Azure'})</span>`;
                 } else {
                     azStatusEl.innerHTML = '<span class="text-amber-300 font-bold">⚙️ Configura AZURE_OPENAI_* en Vercel o Claves API</span>';
                 }
@@ -205,7 +205,7 @@
         }
 
         // ==========================================
-        // AZURE AI FOUNDRY: GPT-5.6-SOL + GPT-IMAGE-2 + NEURAL VOICES
+        // AZURE AI FOUNDRY
         // ==========================================
         let aiGeneratorEngine = 'azure';
         let activeAzureImageTargetProp = 'overlayImg1';
@@ -308,7 +308,7 @@
                 const res = await fetch('/api/azure-ai', { headers: getCloudHeaders(false) });
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data && data.configured) {
-                    statusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Listo (${data.chatDeployment || 'GPT-5.6'} + ${data.imageDeployment || 'gpt-image-2'})</span>`;
+                    statusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Listo (${data.chatDeployment || 'texto'} + ${data.imageDeployment || 'imagen de Azure'})</span>`;
                 } else {
                     statusEl.innerHTML = '<span class="text-amber-300 font-bold">⚙️ Configura AZURE_OPENAI_* en Vercel o Claves API</span>';
                 }
@@ -358,7 +358,7 @@
                 renderScene(currentSceneIndex);
                 renderActiveSceneEditor();
                 playSFX('ding');
-                showStudioToast(`✨ Escena ${currentSceneIndex + 1} mejorada con Azure (${data.model || 'GPT-5.6'})`, 3500);
+                showStudioToast(`✨ Escena ${currentSceneIndex + 1} mejorada con Azure (${data.model || 'texto'})`, 3500);
             } catch (err) {
                 console.error('Error enhanceActiveSceneWithAzure:', err);
                 alert(`❌ No se pudo mejorar con Azure:\n${err.message}`);
@@ -418,7 +418,7 @@
             const btn = document.getElementById('btn-generate-azure-image');
 
             if (!prompt) {
-                alert('Describe brevemente qué ilustración quieres generar con Azure gpt-image-2.');
+                alert('Describe brevemente qué ilustración quieres generar con Azure.');
                 document.getElementById('azure-image-prompt-input')?.focus();
                 return;
             }
@@ -431,7 +431,7 @@
                 }
                 if (statusBox) {
                     statusBox.classList.remove('hidden');
-                    statusBox.innerHTML = '⏳ Conectando con <strong>gpt-image-2</strong> y subiendo resultado a Cloudinary...';
+                    statusBox.innerHTML = '⏳ Conectando con <strong>Azure</strong> y subiendo resultado a Cloudinary...';
                 }
 
                 const creds = getAzureClientPayload();
@@ -467,7 +467,7 @@
                 renderActiveSceneEditor();
                 playSFX('cash');
                 closeAzureImageModal();
-                showStudioToast(`🎨 Imagen generada con ${data.deployment || 'gpt-image-2'} y guardada en tus ingredientes`, 4000);
+                showStudioToast(`🎨 Imagen generada con ${data.deployment || 'imagen de Azure'} y guardada en tus ingredientes`, 4000);
             } catch (err) {
                 console.error('Error generateImageWithAzure:', err);
                 if (statusBox) {
@@ -841,7 +841,7 @@
             const ratio = config.aspectRatio;
             const response = await fetch('/api/azure-image', {
                 method: 'POST', headers: getCloudHeaders(true), signal: AbortSignal.timeout(65000),
-                body: JSON.stringify({ ...creds, prompt: config.themePrompt, style: 'editorial', quality: 'medium',
+                body: JSON.stringify({ ...creds, prompt: config.themePrompt, style: 'editorial', quality: 'medium', aspectRatio: ratio,
                     size: ratio === '1:1' ? '1024x1024' : ratio === '16:9' ? '1536x1024' : '1024x1536' }),
             });
             const data = await response.json();
@@ -933,7 +933,7 @@
             }
 
             if (aiGeneratorEngine === 'gemini' && !apiKey && !hasCloudAccount && !hasServerGemini) {
-                alert('⚠️ Por favor ingresa tu Google Gemini API Key o cambia a "🔷 Azure GPT-5.6".');
+                alert('⚠️ Por favor ingresa tu Google Gemini API Key o cambia a "🔷 Azure".');
                 document.getElementById('gemini-api-key-input')?.focus();
                 return;
             }
@@ -954,7 +954,7 @@
             btn.classList.add('opacity-50');
 
             if (aiGeneratorEngine === 'azure') {
-                step1.innerHTML = '<span>⏳</span> Director Azure (gpt-5.6-sol) analizando tema y retención...';
+                step1.innerHTML = '<span>⏳</span> Director Azure analizando tema y retención...';
                 step2.innerHTML = '<span>⏳</span> Creando guion, ganchos, FXS y dirección de arte 2.5D...';
                 step3.innerHTML = '<span>⏳</span> Preparando animación y voz...';
 
