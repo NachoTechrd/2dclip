@@ -37,55 +37,7 @@ async function uploadToCloudinary(fileData, resourceType = 'auto', folder = '2dc
     });
 }
 
-function getAzureConfig(bodyOrHeaders = {}, userSettings = {}) {
-    const pick = (...vals) => {
-        for (const v of vals) {
-            if (typeof v === 'string' && v.trim()) return v.trim().replace(/^["']|["']$/g, '');
-        }
-        return '';
-    };
-    const endpoint = pick(
-        bodyOrHeaders.azureEndpoint,
-        userSettings.azureOpenaiEndpoint,
-        process.env.AZURE_OPENAI_ENDPOINT
-    );
-    const apiKey = pick(
-        bodyOrHeaders.azureApiKey,
-        userSettings.azureOpenaiApiKey,
-        process.env.AZURE_OPENAI_API_KEY
-    );
-    const chatDeployment = pick(
-        bodyOrHeaders.azureDeployment,
-        userSettings.azureOpenaiDeployment,
-        process.env.AZURE_OPENAI_DEPLOYMENT,
-        'nt-2d-clip-gpt-5.6-sol-1'
-    );
-    const imageDeployment = pick(
-        bodyOrHeaders.azureImageDeployment,
-        userSettings.azureImageDeployment,
-        process.env.AZURE_IMAGE_DEPLOYMENT,
-        'gpt-image-2'
-    );
-    const speechKey = pick(
-        bodyOrHeaders.azureSpeechKey,
-        userSettings.azureSpeechKey,
-        process.env.AZURE_SPEECH_KEY,
-        process.env.AZURE_SPEECH_API_KEY
-    );
-    const speechRegion = pick(
-        bodyOrHeaders.azureSpeechRegion,
-        userSettings.azureSpeechRegion,
-        process.env.AZURE_SPEECH_REGION,
-        process.env.AZURE_REGION
-    );
-    const ttsDeployment = pick(
-        bodyOrHeaders.azureTtsDeployment,
-        userSettings.azureTtsDeployment,
-        process.env.AZURE_TTS_DEPLOYMENT,
-        process.env.AZURE_OPENAI_TTS_DEPLOYMENT
-    );
-    return { endpoint, apiKey, chatDeployment, imageDeployment, speechKey, speechRegion, ttsDeployment };
-}
+const { resolveAIConfig: getAzureConfig } = require('../lib/ai-provider');
 
 function buildAzureCandidateUrls(endpointRaw, deployment, kind = 'chat') {
     if (!endpointRaw) return [];

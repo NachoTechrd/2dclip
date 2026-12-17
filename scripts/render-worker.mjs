@@ -200,7 +200,7 @@ async function main() {
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
     });
 
-    const frameMode = storyboard.motionStyle === 'editorial' &&
+    const frameMode = (storyboard.motionStyle === 'editorial' || storyboard.motionStyle === 'saas_pro') &&
       storyboard.scenes.every(require('../js/reel-motion.js').supports);
     const context = await browser.newContext({
       viewport,
@@ -327,7 +327,7 @@ async function main() {
     );
     ffmpegArgs.push(
       '-t',
-      totalSec.toFixed(2),
+      totalSec.toFixed(4),
       '-movflags',
       '+faststart',
       finalMp4Path

@@ -100,7 +100,7 @@
     window.isCleanRecordingActive = true;
 
     const prepared = JSON.parse(JSON.stringify(config));
-    if (prepared.productImageUrl && !(prepared.motionStyle === 'editorial' && prepared.scenes.every(ReelMotion.supports))) {
+    if (prepared.productImageUrl && !((prepared.motionStyle === 'editorial' || prepared.motionStyle === 'saas_pro') && prepared.scenes.every(ReelMotion.supports))) {
       const showcaseIdx = prepared.scenes.findIndex((s) =>
         ['editorial_image', 'product_showcase', 'saas_3d_product_fanout'].includes(s.graphicType)
       );
@@ -164,6 +164,7 @@
     const scenes = (window.currentConfig && window.currentConfig.scenes) || [];
     const marks = [];
     const t0 = performance.now();
+    let deadline = t0;
 
     for (let i = 0; i < scenes.length; i++) {
       const customMs = Array.isArray(durationsMsList) ? durationsMsList[i] : undefined;
@@ -171,7 +172,9 @@
       const durMs = playSceneAt(i, customMs, options);
       const beatOffsetsMs = getStageBeatFractions(scenes[i], durMs).map((fraction) => Math.round(fraction * durMs));
       marks.push({ sceneIndex: i, startMs, durationMs: durMs, beatOffsetsMs });
-      await new Promise((r) => setTimeout(r, durMs));
+      // Keep one deadline for the sequence so rendering time does not accumulate between scenes.
+      deadline += durMs;
+      await new Promise((r) => setTimeout(r, Math.max(0,deadline - performance.now())));
     }
 
     clearHeadlessTimers();

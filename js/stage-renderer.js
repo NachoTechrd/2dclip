@@ -60,7 +60,7 @@
         const STAGE_BEAT_FRACTIONS = [0, 0.32, 0.64];
 
         function getStageBeatFractions(scene, duration) {
-            if (typeof currentConfig !== 'undefined' && currentConfig?.motionStyle === 'editorial' &&
+            if (typeof currentConfig !== 'undefined' && (currentConfig?.motionStyle === 'editorial' || currentConfig?.motionStyle === 'saas_pro') &&
                 typeof ReelMotion !== 'undefined' && ReelMotion.supports(scene)) {
                 return ReelMotion.beats(scene, duration || getSceneDurationMs(scene));
             }
@@ -141,7 +141,10 @@
             const chunk = currentSceneChunks[chunkIdx] || [];
 
             let boostsInChunk = 0;
-            subContainer.innerHTML = chunk.map(item => {
+            const isSaasPro = currentConfig.motionStyle === 'saas_pro';
+            const sceneFocus = String(currentConfig.scenes?.[currentSceneIndex]?.focusWord || '').trim().toUpperCase();
+            let figmaUsed = false;
+            subContainer.innerHTML = chunk.map((item, idxInChunk) => {
                 const w = item.word;
                 const cleanUpper = w.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, '');
                 const useKineticBoosts = !currentConfig.motionStyle || currentConfig.motionStyle === 'classic';
@@ -150,7 +153,17 @@
                     isImpact = true;
                     boostsInChunk++;
                 }
-                return `<span id="w-tok-${item.globalIndex}" data-boost="${isImpact}" class="word-token ${isImpact ? 'keyword-boost' : ''}">${escapeStageText(w)}</span>`;
+                let isFigma = false;
+                if (isSaasPro && !figmaUsed) {
+                    if (sceneFocus && cleanUpper === sceneFocus.replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, '')) {
+                        isFigma = true;
+                        figmaUsed = true;
+                    } else if (!sceneFocus && (isImpactWordToken(cleanUpper, w) || (idxInChunk === 0 && cleanUpper.length >= 4 && chunkIdx === 0))) {
+                        isFigma = true;
+                        figmaUsed = true;
+                    }
+                }
+                return `<span id="w-tok-${item.globalIndex}" data-boost="${isImpact}" data-figma="${isFigma}" class="word-token ${isImpact ? 'keyword-boost' : ''} ${isFigma ? 'figma-word' : ''}">${escapeStageText(w)}</span>`;
             }).join(' ');
 
             const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -184,12 +197,14 @@
                 const el = document.getElementById(`w-tok-${item.globalIndex}`);
                 if (!el) return;
                 const isBoost = el.getAttribute('data-boost') === 'true';
+                const isFigma = el.getAttribute('data-figma') === 'true';
+                const extra = `${isBoost ? ' keyword-boost' : ''}${isFigma ? ' figma-word' : ''}`;
                 if (item.globalIndex === targetIdx) {
-                    el.className = `word-token active-word spoken ${isBoost ? 'keyword-boost' : ''}`;
+                    el.className = `word-token active-word spoken${extra}`;
                 } else if (item.globalIndex < targetIdx) {
-                    el.className = `word-token spoken ${isBoost ? 'keyword-boost' : ''}`;
+                    el.className = `word-token spoken${extra}`;
                 } else {
-                    el.className = `word-token ${isBoost ? 'keyword-boost' : ''}`;
+                    el.className = `word-token${extra}`;
                 }
             });
 
@@ -953,11 +968,16 @@
             stage.classList.add(currentConfig.highlightStyle || 'hl-box');
 
             const cinematic = currentConfig.motionStyle === 'cinematic';
+            const saasPro = currentConfig.motionStyle === 'saas_pro';
             const editorial = currentConfig.motionStyle !== 'classic';
             const isEditorialGraphic = Object.hasOwn(EDITORIAL_GRAPHICS, scene.graphicType);
-            const reel = currentConfig.motionStyle === 'editorial' && ReelMotion.supports(scene);
+            const reel = (currentConfig.motionStyle === 'editorial' || saasPro) && ReelMotion.supports(scene);
             stage.toggleAttribute('data-reel', reel);
-            applyReelTheme(stage, currentConfig.themeUrl);
+            stage.toggleAttribute('data-saas-pro', reel && saasPro);
+            const activeSkin = String(scene.skin || currentConfig.skin || 'obsidian_tech').trim().toLowerCase();
+            if (reel && saasPro) stage.dataset.saasSkin = activeSkin;
+            else delete stage.dataset.saasSkin;
+            applyReelTheme(stage, scene.customBgUrl || currentConfig.themeUrl);
             stage.dataset.motionStyle = cinematic ? 'cinematic' : editorial ? 'editorial' : 'classic';
             const clipUrl = cinematic ? getSceneClipUrl(scene.clipUrl) : '';
             stage.toggleAttribute('data-film-shot', cinematic && Boolean(scene.customBgUrl?.trim() || clipUrl));
@@ -1001,11 +1021,11 @@
             }
 
             const envLayer = document.getElementById('environment-backdrop-layer');
-            envLayer.innerHTML = editorial && isEditorialGraphic ? '' : buildEnvironmentBackdropHTML(scene.environment || 'env_door_room');
+            envLayer.innerHTML = (reel || (editorial && isEditorialGraphic)) ? '' : buildEnvironmentBackdropHTML(scene.environment || 'env_door_room');
 
             const customImgEl = document.getElementById('custom-bg-image-layer');
             customImgEl.classList.remove('film-shot-enter');
-            if (scene.customBgUrl && scene.customBgUrl.trim() !== '') {
+            if (!reel && scene.customBgUrl && scene.customBgUrl.trim() !== '') {
                 customImgEl.src = scene.customBgUrl;
                 customImgEl.classList.remove('hidden');
                 if (cinematic) {
@@ -1052,10 +1072,22 @@
             renderProgressBars();
 
             const bannerEl = document.getElementById('hook-banner-container');
+            const moodColors = { emerald: '#22d399', blue: '#38bdf8', lime: '#a3e635', amber: '#f59e0b', gold: '#fbbf24', red: '#f43f5e', purple: '#a855f7', pink: '#ec4899' };
+            const skinDefaults = { obsidian_tech: '#22d399', lime_cloud: '#a3e635', cyber_violet: '#a855f7', luxury_gold: '#fbbf24', alert_red: '#f43f5e', editorial_light: '#2563eb' };
+            const moodColor = moodColors[String(scene.mood || '').toLowerCase()] || (saasPro ? (skinDefaults[activeSkin] || '') : '');
             const hlColor = /^#[0-9a-f]{3,8}$/i.test(String(scene.headlineColor || '').trim())
                 ? scene.headlineColor.trim()
-                : '#fde047';
-            if (scene.bannerTop || scene.bannerHighlight) {
+                : (moodColor || '#fde047');
+            if (reel && saasPro && (scene.chapterTag || scene.bannerTop || scene.chapterLabel || scene.bannerHighlight)) {
+                const pillBadge = escapeStageText(scene.chapterTag || scene.bannerTop || `PASO ${index + 1}`);
+                const pillLabel = escapeStageText(scene.chapterLabel || scene.bannerHighlight || currentConfig.brandName || '');
+                bannerEl.innerHTML = `
+                    <div class="saas-chapter-pill">
+                        <span class="saas-pill-badge">${pillBadge}</span>
+                        ${pillLabel ? `<span class="saas-pill-label">${pillLabel}</span>` : ''}
+                    </div>
+                `;
+            } else if (scene.bannerTop || scene.bannerHighlight) {
                 bannerEl.innerHTML = `
                     <div class="spring-pop atom-headline-top leading-[1.08] px-1">
                         ${scene.bannerTop ? `<div id="stage-banner-top" class="nt-stage-text-editable text-base sm:text-lg font-extrabold text-white/95 uppercase tracking-tight" data-field="bannerTop" contenteditable="true" spellcheck="false" title="✏️ Clic para editar texto">${escapeStageText(scene.bannerTop)}</div>` : ''}
@@ -1146,7 +1178,8 @@
                 }
                 const fractions = getStageBeatFractions(scene, lengthMs);
                 canvas.fractions = fractions;
-                const color = /^#[0-9a-f]{6}$/i.test(accent || '') ? accent : '#47dcff';
+                const rawColor = (saasPro && moodColor) ? moodColor : (accent || '#47dcff');
+                const color = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : '#47dcff';
                 const rgb = color.slice(1).match(/../g).map(h => parseInt(h, 16));
                 const bright = rgb[0]*.3 + rgb[1]*.59 + rgb[2]*.11 > 135;
                 const ink = bright ? color : '#' + rgb.map(v => Math.round(v*.55+115).toString(16)).join('');
@@ -1157,9 +1190,9 @@
                     const progress = ReelMotion.clamp(ms / lengthMs);
                     const elapsed = (index + progress) / scenes.length;
                     stage.style.setProperty('--reel-zoom', String(1.02 + .1 * elapsed));
-                    stage.style.setProperty('--reel-x', (42 + 16*progress)+'%');
+                    stage.style.setProperty('--reel-x', ReelMotion.pan(index, progress, scenes.length)+'%');
                     const arrival = reduce ? 1 : ReelMotion.ease(ms/440);
-                    const exit = isPlaying && !reduce && index < scenes.length-1 ? ReelMotion.ease((ms-lengthMs+180)/270) : 0;
+                    const exit = (isPlaying || manual) && !reduce && index < scenes.length-1 ? ReelMotion.ease((ms-lengthMs+180)/270) : 0;
                     canvas.style.transform = 'translateY(' + ((1-arrival)*4-exit*3) + '%)';
                     canvas.style.opacity = (0.72 + 0.28*arrival) * (1 - exit*.7);
                     const picture = bannerEl.querySelector('.reel-product');

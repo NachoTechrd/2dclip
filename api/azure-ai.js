@@ -1,5 +1,19 @@
 // api/azure-ai.js - Generador y Mejorador de Guiones Virales con Azure AI Foundry / OpenAI (gpt-5.6-sol)
 const { getUserSettingsFromRequest, getAzureConfig, buildAzureCandidateUrls, normalizeAiScriptPayload } = require('./_shared');
+const { gateway2DClipGenerate } = require('../lib/ai-provider');
+
+function inferBrandSlug(brand, domain) {
+    const raw = `${brand || ''} ${domain || ''}`.toLowerCase();
+    if (raw.includes('posent')) return 'posent';
+    if (raw.includes('clipper')) return 'clipper-live-rd';
+    if (raw.includes('nachotorres')) return 'nachotorresrd';
+    if (raw.includes('nachotech')) return 'nachotechrd';
+    return 'nakkio';
+}
+
+const SAAS_PRO_BRIEF = `Eres el Director Creativo de reels motion-graphics estilo SaaS Pro / Apple Keynote (tarjetas UI limpias con revelado progresivo, cápsula de capítulo doble y palabra resaltada estilo Figma).
+Devuelve EXCLUSIVAMENTE JSON válido (sin markdown) con: title, description, brand, brandName, domain, ctaText, motionStyle:"saas_pro", skin (obsidian_tech|lime_cloud|cyber_violet|luxury_gold|alert_red|editorial_light), aspectRatio, themePrompt (inglés sin texto) y scenes (5-6 escenas).
+Cada escena DEBE incluir: id, duration (3400-5200), graphicType (elige variados sin repetir dos seguidos de: saas_hero_factory, saas_radial_kpi, saas_funnel_merge, saas_compare, saas_grid_2x2, saas_cloud_toggles, saas_hub_fanout, saas_alert_clones, saas_stack_badges; última escena SIEMPRE saas_cta_clean), mood (emerald|blue|lime|amber|gold|red|purple|pink), script (8-15 palabras en español natural), focusWord (1 palabra del script para caja Figma), chapterTag (2 palabras máx), chapterLabel (2-4 palabras máx), card1, sub1, badge1, card2, sub2, badge2, card3, sub3, badge3, card4, sub4, badge4, footerText, progressPct (25-85), sfx, sfxBeat2, sfxBeat3, customBgPrompt (prompt en inglés en escena 1 y 3, vacío en las demás).`;
 
 const DIRECTOR_RANDOM_TOPICS = {
     curiosidad: [
@@ -148,6 +162,7 @@ RESPONDE EXCLUSIVAMENTE CON JSON VÁLIDO:
 }
 
 async function callAzureChat(azConfig, messages, expectJson = true) {
+    if (azConfig.provider === 'gateway') return require('../lib/ai-provider').gatewayChat(azConfig, messages, expectJson);
     const candidates = buildAzureCandidateUrls(azConfig.endpoint, azConfig.chatDeployment, 'chat');
     if (candidates.length === 0) {
         throw new Error('AZURE_OPENAI_ENDPOINT inválido o no configurado.');
@@ -250,12 +265,14 @@ module.exports = async function handler(req, res) {
 
     const userSettings = await getUserSettingsFromRequest(req);
     const body = req.body || {};
-    const azConfig = getAzureConfig(body, userSettings);
+    const azConfig = getAzureConfig(req.method === 'GET' ? {useServerAI:true} : body, userSettings);
 
     if (req.method === 'GET') {
         return res.status(200).json({
             success: true,
-            configured: Boolean(azConfig.endpoint && azConfig.apiKey),
+            configured: azConfig.configured,
+            provider: azConfig.provider,
+            ...(!azConfig.configured && {error:azConfig.error}),
             hasChatDeployment: Boolean(azConfig.chatDeployment),
             hasImageDeployment: Boolean(azConfig.imageDeployment),
             hasSpeechConfig: Boolean((azConfig.speechKey && azConfig.speechRegion) || azConfig.ttsDeployment),
@@ -268,11 +285,7 @@ module.exports = async function handler(req, res) {
         return res.status(405).json({ error: 'Método no permitido. Usa GET o POST.' });
     }
 
-    if (!azConfig.endpoint || !azConfig.apiKey) {
-        return res.status(400).json({
-            error: 'Falta configurar AZURE_OPENAI_ENDPOINT o AZURE_OPENAI_API_KEY en Vercel o en Claves API.'
-        });
-    }
+    if (!azConfig.configured) return res.status(400).json({error:azConfig.error});
 
     const { action = 'script', topic, brand, domain, formula, highlightStyle, scene, goal } = body;
 
@@ -284,6 +297,7 @@ module.exports = async function handler(req, res) {
             return res.status(200).json({
                 success: true,
                 deployment: azConfig.chatDeployment,
+                provider: azConfig.provider,
                 model: result.model,
                 reply: result.content.slice(0, 60)
             });
@@ -315,7 +329,7 @@ Responde SOLO en JSON con estas claves exactas:
             const improved = extractJsonObject(result.content);
             return res.status(200).json({
                 success: true,
-                provider: 'azure',
+                provider: azConfig.provider,
                 model: result.model || azConfig.chatDeployment,
                 improved
             });
@@ -332,13 +346,66 @@ Responde SOLO en JSON con estas claves exactas:
         }
 
         const bizHint = body.businessContext ? ` Contexto del negocio del cliente: ${String(body.businessContext).slice(0, 300)}.` : '';
+        if (body.motionStyle === 'saas_pro') {
+            if (azConfig.provider === 'gateway') {
+                try {
+                    const srvRes = await gateway2DClipGenerate(azConfig, {
+                        topic: topicUsed,
+                        brand_slug: inferBrandSlug(brand, domain),
+                        num_scenes: Math.max(4, Math.min(7, Number(body.numScenes) || 6)),
+                        aspect_ratio: body.aspectRatio || '9:16',
+                        motion_style: 'saas_pro',
+                        skin: body.skin || 'auto',
+                        model_id: azConfig.chatDeployment || 'auto',
+                        bg_mode: body.bgMode || 'smart_bank',
+                    });
+                    const proj = srvRes.project;
+                    if (brand) proj.brand = brand;
+                    if (domain) proj.domain = domain;
+                    return res.status(200).json({
+                        success: true,
+                        mode: action,
+                        topicUsed,
+                        categoryUsed,
+                        provider: 'gateway',
+                        model: srvRes.model_used || azConfig.chatDeployment,
+                        skinUsed: srvRes.skin_used || proj.skin || 'obsidian_tech',
+                        bgGenerated: srvRes.bg_generated || 0,
+                        bgReused: srvRes.bg_reused || 0,
+                        config: proj,
+                    });
+                } catch (gwErr) {
+                    console.warn('[azure-ai] Fallback desde /2dclip/generate a gatewayChat:', gwErr.message);
+                }
+            }
+            const result = await callAzureChat(azConfig, [
+                { role: 'system', content: SAAS_PRO_BRIEF },
+                { role: 'user', content: `Marca: ${brand || '@nakkioai'} (${domain || 'nakkio.com'}). Skin pedido: ${body.skin || 'obsidian_tech'}. Formato: ${body.aspectRatio || '9:16'}. Crea un reel SaaS Pro de 6 escenas sobre: "${topicUsed}".${bizHint}` }
+            ], true);
+            const parsedSaas = normalizeAiScriptPayload(extractJsonObject(result.content));
+            if (!parsedSaas || !Array.isArray(parsedSaas.scenes) || parsedSaas.scenes.length < 2) {
+                return res.status(502).json({ error: 'La IA respondió sin una estructura SaaS Pro válida.' });
+            }
+            parsedSaas.motionStyle = 'saas_pro';
+            if (body.skin && body.skin !== 'auto') parsedSaas.skin = body.skin;
+            return res.status(200).json({
+                success: true,
+                mode: action,
+                topicUsed,
+                categoryUsed,
+                provider: azConfig.provider,
+                model: result.model || azConfig.chatDeployment,
+                skinUsed: parsedSaas.skin || 'obsidian_tech',
+                config: parsedSaas,
+            });
+        }
         if (body.motionStyle === 'editorial' || (isDirector && (!body.motionStyle || body.motionStyle === 'auto'))) {
             const { directVideo } = require('./nakkio-storyboard');
             const result = await directVideo({
                 brand, domain, formula, highlightStyle, topic: topicUsed, aspectRatio: body.aspectRatio,
                 businessDescription: body.businessContext, motionStyle: 'editorial', ctaText: body.ctaText,
             }, azConfig);
-            return res.status(200).json({ ...result, mode: action, topicUsed, categoryUsed, provider: 'azure' });
+            return res.status(200).json({ ...result, mode: action, topicUsed, categoryUsed });
         }
         const systemPrompt = body.motionStyle === 'presenter' ? PRESENTER_BRIEF : buildMasterSystemPrompt({
             brand, domain, formula, highlightStyle, directorMode: isDirector, cinematic: body.motionStyle === 'cinematic',
@@ -358,7 +425,7 @@ Responde SOLO en JSON con estas claves exactas:
             mode: action,
             topicUsed,
             categoryUsed,
-            provider: 'azure',
+            provider: azConfig.provider,
             model: result.model || azConfig.chatDeployment,
             config: parsedConfig
         });

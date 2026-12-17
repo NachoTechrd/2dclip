@@ -34,6 +34,7 @@
 
             if (azRes.status === 'fulfilled' && azRes.value) {
                 window.__NT_SERVER_KEY_STATUS__.azure = Boolean(azRes.value.configured);
+                window.__NT_SERVER_KEY_STATUS__.provider = azRes.value.provider;
             }
             if (ttsRes.status === 'fulfilled' && ttsRes.value) {
                 window.__NT_SERVER_KEY_STATUS__.azureTts = Boolean(ttsRes.value.configured);
@@ -50,7 +51,7 @@
             if (azStatusEl) {
                 const creds = typeof getAzureClientPayload === 'function' ? getAzureClientPayload() : {};
                 if (creds.azureApiKey || window.__NT_SERVER_KEY_STATUS__.azure) {
-                    azStatusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Listo en Servidor (${azRes.value?.chatDeployment || 'texto'} + ${azRes.value?.imageDeployment || 'imagen de Azure'})</span>`;
+                    displayServerStatus(azStatusEl, azRes.value);
                 } else {
                     azStatusEl.innerHTML = '<span class="text-amber-300 font-bold">⚙️ Configura AZURE_OPENAI_* en Vercel o Claves API</span>';
                 }
@@ -250,7 +251,7 @@
                 if (btnGemini) btnGemini.className = 'py-2 px-3 rounded-lg text-xs font-black text-slate-300 hover:text-white transition';
                 if (azureBox) azureBox.classList.remove('hidden');
                 if (geminiBox) geminiBox.classList.add('hidden');
-                if (actionBtn) actionBtn.innerHTML = '<span>🔷</span> ¡Crear Video con Azure AI!';
+                if (actionBtn) actionBtn.textContent = '✨ Crear video con IA';
             } else {
                 if (btnAzure) btnAzure.className = 'py-2 px-3 rounded-lg text-xs font-black text-slate-300 hover:text-white transition';
                 if (btnGemini) btnGemini.className = 'py-2 px-3 rounded-lg text-xs font-black bg-gradient-to-r from-purple-500 to-cyan-500 text-white shadow transition';
@@ -265,11 +266,31 @@
             }
         }
 
+        function directorCredentials() {
+            return document.getElementById('personal-azure')?.checked
+                ? {...getAzureClientPayload(), useServerAI:false} : {useServerAI:true};
+        }
+
+        function displayServerStatus(el, data) {
+            if (!data) return;
+            const gateway = data.provider === 'gateway';
+            window.__NT_SERVER_KEY_STATUS__.provider = data.provider;
+            const own = document.getElementById('personal-azure');
+            const creds = getAzureClientPayload();
+            const canSelect = !gateway && !!creds.azureApiKey && !!creds.azureEndpoint;
+            if (own && !canSelect) own.checked = false;
+            document.getElementById('personal-azure-option')?.classList.toggle('hidden', !canSelect);
+            const models = [data.chatDeployment, data.imageDeployment].filter(Boolean).join(' · ');
+            el.textContent = own?.checked ? 'Cuenta personal de Azure · Pulsa Probar para comprobarla'
+                : data.configured ? [gateway ? 'Servidor Nakkio' : 'Azure', models].filter(Boolean).join(' · ')
+                : data.error || 'IA sin configurar';
+        }
+
         async function testAzureDeployment(statusElId = 'azure-key-status') {
             const statusEl = document.getElementById(statusElId);
-            if (statusEl) statusEl.innerHTML = '<span class="text-sky-300 font-bold">⏳ Probando Azure Foundry...</span>';
+            if (statusEl) statusEl.textContent = '⏳ Probando la conexión…';
             try {
-                const creds = getAzureClientPayload();
+                const creds = statusElId === 'azure-key-status' ? directorCredentials() : getAzureClientPayload();
                 const res = await fetch('/api/azure-ai', {
                     method: 'POST',
                     headers: getCloudHeaders(true),
@@ -287,13 +308,13 @@
 
                 if (res.ok && data.success) {
                     if (statusEl) {
-                        statusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Conectado: ${data.deployment || 'Azure GPT'} (${data.model || 'OK'})${ttsNote}</span>`;
+                        statusEl.textContent = `✓ Conectado · ${data.deployment || 'IA'} (${data.model || 'OK'})${ttsNote}`;
                     }
                     playSFX('ding');
                     return true;
                 }
                 const errMsg = data.error || `HTTP ${res.status}`;
-                if (statusEl) statusEl.innerHTML = `<span class="text-rose-400 font-bold">❌ ${errMsg}</span>`;
+                if (statusEl) statusEl.textContent = '❌ ' + errMsg;
                 return false;
             } catch (err) {
                 if (statusEl) statusEl.innerHTML = `<span class="text-rose-400 font-bold">❌ Error de red: ${err.message}</span>`;
@@ -307,11 +328,7 @@
             try {
                 const res = await fetch('/api/azure-ai', { headers: getCloudHeaders(false) });
                 const data = await res.json().catch(() => ({}));
-                if (res.ok && data && data.configured) {
-                    statusEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Listo (${data.chatDeployment || 'texto'} + ${data.imageDeployment || 'imagen de Azure'})</span>`;
-                } else {
-                    statusEl.innerHTML = '<span class="text-amber-300 font-bold">⚙️ Configura AZURE_OPENAI_* en Vercel o Claves API</span>';
-                }
+                displayServerStatus(statusEl, data);
             } catch (e) {}
         }
 
@@ -488,14 +505,14 @@
             if (typeof debouncedSettingsCloudSync === 'function') debouncedSettingsCloudSync();
         }
 
-        async function requestAzureSceneAudio(sceneIndex) {
+        async function requestAzureSceneAudio(sceneIndex, credentials) {
             const scene = currentConfig?.scenes?.[sceneIndex];
             if (!scene || !scene.script || !scene.script.trim()) return false;
 
             const voiceName = document.getElementById('azure-voice-select')?.value || getStoredUserSettingsObj().azureVoiceName || 'es-DO-EmilioNeural';
             const ratePct = Math.round(((ttsRate || 1.0) - 1.0) * 100);
             const rateStr = `${ratePct >= 0 ? '+' : ''}${ratePct}%`;
-            const cacheKey = `az_${voiceName}_${rateStr}_${scene.script.trim()}`;
+            const cacheKey = `${window.__NT_SERVER_KEY_STATUS__.provider}_${!!credentials?.useServerAI}_${voiceName}_${rateStr}_${scene.script.trim()}`;
 
             if (azureAudioCache.has(cacheKey)) {
                 const cached = azureAudioCache.get(cacheKey);
@@ -505,7 +522,7 @@
                 return true;
             }
 
-            const creds = getAzureClientPayload();
+            const creds = credentials || getAzureClientPayload();
             const res = await fetch('/api/azure-tts', {
                 method: 'POST',
                 headers: getCloudHeaders(true),
@@ -514,6 +531,9 @@
                     voiceName,
                     rate: rateStr,
                     uploadToCdn: true,
+                    useServerAI: creds.useServerAI,
+                    azureEndpoint: creds.azureEndpoint,
+                    azureApiKey: creds.azureApiKey,
                     azureSpeechKey: creds.azureSpeechKey,
                     azureSpeechRegion: creds.azureSpeechRegion
                 })
@@ -639,9 +659,10 @@
         }
 
         function openGeminiModal() {
+            document.getElementById('personal-azure').checked = false;
             const styleSelect = document.getElementById('gemini-motion-style-select');
             if (!styleSelect.dataset.initialized) {
-                styleSelect.value = 'editorial';
+                styleSelect.value = 'saas_pro';
                 styleSelect.dataset.initialized = 'true';
             }
             const modal = document.getElementById('gemini-generator-modal');
@@ -723,7 +744,7 @@
             }
         }
 
-        async function autoNarrateGeneratedVideo(stepEl) {
+        async function autoNarrateGeneratedVideo(stepEl, creds) {
             const project = currentConfig;
             const wantVoice = Boolean(document.getElementById('azure-auto-voice-toggle')?.checked);
             if (!wantVoice || !currentConfig || !Array.isArray(currentConfig.scenes)) return;
@@ -738,7 +759,7 @@
             );
 
             const total = currentConfig.scenes.length;
-            if (hasEleven && typeof requestElevenLabsSceneAudio === 'function') {
+            if (hasEleven && window.__NT_SERVER_KEY_STATUS__.provider !== 'gateway' && typeof requestElevenLabsSceneAudio === 'function') {
                 let okCount = 0;
                 for (let i = 0; i < total; i++) {
                     if (project !== currentConfig) return;
@@ -763,7 +784,7 @@
                     if (project !== currentConfig) return;
                     if (stepEl) stepEl.innerHTML = `<span>🎙️</span> Narrando con Azure Speech (${i + 1}/${total})...`;
                     try {
-                        await requestAzureSceneAudio(i);
+                        await requestAzureSceneAudio(i, creds);
                         okCount++;
                     } catch (e) {
                         console.warn(`Auto-voz Azure escena ${i + 1}:`, e.message);
@@ -856,13 +877,13 @@
         }
 
         async function showGeneratedClip(config, { presenter, motionStyle, cinematic, aspectRatio, brand, domain,
-            topic, subStyle, step3, creds }) {
+            topic, subStyle, step3, creds, localBrief = false }) {
             if (!Array.isArray(config?.scenes) || !config.scenes.length ||
                 config.scenes.some(scene => !scene || typeof scene.script !== 'string' || !scene.script.trim())) {
                 throw new Error('La IA devolvió escenas sin narración. Intenta generar el clip de nuevo.');
             }
             if (presenter) config.scenes = config.scenes.map(directPresenter);
-            if (motionStyle === 'editorial') ReelMotion.prepare(config, topic);
+            if (motionStyle === 'editorial' || motionStyle === 'saas_pro') ReelMotion.prepare(config, topic);
             else await applyHybridDirectorArtwork(config, creds, step3, { presenter, cinematic });
             Object.assign(config, { motionStyle, aspectRatio, highlightStyle: subStyle, brand, domain,
                 title: String(config.title || topic || 'Clip con IA').slice(0,100), generatedByAI: true });
@@ -900,8 +921,11 @@
             renderActiveSceneEditor();
             saveStateToLocalStorage();
             showStudioToast('Vista previa lista · ' + config.scenes.length + ' escenas');
-            const pending = [autoNarrateGeneratedVideo(step3)];
-            if (motionStyle === 'editorial') pending.push(loadEditorialTheme(config, creds));
+            if (localBrief) return;
+            const pending = [autoNarrateGeneratedVideo(step3, creds)];
+            if ((motionStyle === 'editorial' || motionStyle === 'saas_pro') && !config.themeUrl && !(config.scenes || []).some(s => s.customBgUrl)) {
+                pending.push(loadEditorialTheme(config, creds));
+            }
             const results = await Promise.allSettled(pending);
             if (currentConfig !== config) return;
             saveStateToLocalStorage();
@@ -919,6 +943,7 @@
             const formula = document.getElementById('gemini-formula-select')?.value || 'Storytelling Viral';
             const subStyle = document.getElementById('gemini-sub-style-select')?.value || 'hl-box';
             const selectedStyle = document.getElementById('gemini-motion-style-select').value;
+            const selectedSkin = document.getElementById('gemini-skin-select')?.value || 'auto';
             const presenter = selectedStyle === 'presenter';
             const motionStyle = presenter ? 'cinematic' : selectedStyle;
             const cinematic = motionStyle === 'cinematic';
@@ -954,12 +979,12 @@
             btn.classList.add('opacity-50');
 
             if (aiGeneratorEngine === 'azure') {
-                step1.innerHTML = '<span>⏳</span> Director Azure analizando tema y retención...';
+                step1.textContent = '⏳ Analizando el tema y preparando el guion…';
                 step2.innerHTML = '<span>⏳</span> Creando guion, ganchos, FXS y dirección de arte 2.5D...';
                 step3.innerHTML = '<span>⏳</span> Preparando animación y voz...';
 
                 try {
-                    const creds = getAzureClientPayload();
+                    const creds = directorCredentials();
                     const res = await fetch('/api/azure-ai', {
                         method: 'POST',
                         headers: getCloudHeaders(true),
@@ -973,6 +998,8 @@
                             formula,
                             highlightStyle: subStyle,
                             motionStyle: selectedStyle,
+                            skin: selectedSkin,
+                            bgMode: 'smart_bank',
                             ...creds
                         })
                     });
@@ -981,6 +1008,7 @@
                         throw new Error(data.error || `Error Azure HTTP ${res.status}`);
                     }
 
+                    if (data.provider) window.__NT_SERVER_KEY_STATUS__.provider = data.provider;
                     if (!topic && data.topicUsed) {
                         fillGeminiTopic(data.topicUsed);
                     }
@@ -990,7 +1018,7 @@
                 } catch (err) {
                     console.error('Error con Azure AI Foundry:', err);
                     step1.textContent = err.message;
-                    alert(`❌ Error al generar con Azure AI:\n${err.message}\n\nRevisa tus variables AZURE_OPENAI_* en Vercel o en "🔑 Claves API".`);
+                    alert('No se pudo generar el clip. ' + err.message);
                     loadingBox.classList.add('hidden');
                     btn.disabled = false;
                     btn.classList.remove('opacity-50');

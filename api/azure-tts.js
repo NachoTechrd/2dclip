@@ -42,14 +42,16 @@ module.exports = async function handler(req, res) {
 
     const userSettings = await getUserSettingsFromRequest(req);
     const body = req.body || {};
-    const azConfig = getAzureConfig(body, userSettings);
+    const azConfig = getAzureConfig(req.method === 'GET' ? {useServerAI:true} : body, userSettings);
+    const gateway = azConfig.provider === 'gateway';
 
     if (req.method === 'GET') {
-        const inferredRegion = azConfig.speechRegion || inferRegionFromEndpoint(azConfig.endpoint);
+        const inferredRegion = gateway ? '' : azConfig.speechRegion || inferRegionFromEndpoint(azConfig.endpoint);
         return res.status(200).json({
             success: true,
             configured: Boolean((azConfig.speechKey && inferredRegion) || (azConfig.apiKey && inferredRegion) || (azConfig.endpoint && azConfig.apiKey && azConfig.ttsDeployment)),
             hasDedicatedSpeechKey: Boolean(azConfig.speechKey),
+            provider: azConfig.provider,
             region: inferredRegion || '',
             ttsDeployment: azConfig.ttsDeployment || '',
             voices: AZURE_NEURAL_VOICES
@@ -78,12 +80,21 @@ module.exports = async function handler(req, res) {
 
     let audioBuffer = null;
     let lastError = '';
+    if (gateway) {
+        if (!azConfig.ttsDeployment) return res.status(400).json({error:'Falta NAKKIO_AI_TTS_MODEL en el servidor.'});
+        try {
+            const speed = Math.max(0.5, Math.min(2, parseFloat(rate) || 1));
+            audioBuffer = await require('../lib/ai-provider').gatewaySpeech(azConfig, cleanText, speed);
+        } catch (err) {
+            return res.status(502).json({error:err.message});
+        }
+    }
 
     // 1. Azure AI Speech Service (Neural SSML Voices)
     const region = azConfig.speechRegion || inferRegionFromEndpoint(azConfig.endpoint);
     const keysToTry = [azConfig.speechKey, azConfig.apiKey].filter(Boolean);
 
-    if (region && keysToTry.length > 0) {
+    if (!gateway && region && keysToTry.length > 0) {
         const pctRate = Math.round(((parseFloat(rate) || 1.0) - 1.0) * 100);
         const rateStr = `${pctRate >= 0 ? '+' : ''}${pctRate}%`;
         const pctPitch = Math.round(((parseFloat(pitch) || 1.0) - 1.0) * 50);
@@ -117,7 +128,7 @@ module.exports = async function handler(req, res) {
     }
 
     // 2. Fallback opcional a implementación Azure OpenAI Audio Speech (si el usuario desplegó gpt-4o-mini-tts / tts-1)
-    if (!audioBuffer && azConfig.endpoint && azConfig.apiKey && azConfig.ttsDeployment) {
+    if (!gateway && !audioBuffer && azConfig.endpoint && azConfig.apiKey && azConfig.ttsDeployment) {
         const candidates = buildAzureCandidateUrls(azConfig.endpoint, azConfig.ttsDeployment, 'audio_speech');
         for (const candidate of candidates) {
             try {
@@ -169,8 +180,8 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
         success: true,
-        provider: 'azure-tts',
-        voiceName,
+        provider: gateway ? 'gateway' : 'azure-tts',
+        voiceName: gateway ? azConfig.voice : voiceName,
         audioUrl,
         audio_base64: base64Audio
     });

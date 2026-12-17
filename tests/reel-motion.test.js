@@ -61,3 +61,23 @@ test('un chat o gráfico no pide imágenes aunque esté activa la generación au
     await context.applyHybridDirectorArtwork({scenes},{},null);
     assert.equal(requests.length,1);
 });
+
+test('saas_pro soporta los 6 gráficos SaaS y conserva fondos IA por escena', () => {
+    const cfg = ReelMotion.prepare({
+        title: 'Fábrica $0',
+        brand: '@nakkioai',
+        motionStyle: 'saas_pro',
+        scenes: [
+            { id: '1', graphicType: 'saas_hero_factory', script: 'Cero dólares cuesta empezar.', card1: 'NK', card2: 'REEL PRO', customBgUrl: 'https://cdn.example.com/bg1.jpg', customBgPrompt: 'dark studio glow' },
+            { id: '2', graphicType: 'saas_compare', script: 'Compara agencia frente a IA.', card1: 'NAKKIO', card2: 'Agencia', card3: 'IA Pro' },
+            { id: '3', graphicType: 'saas_grid_2x2', script: 'Cuatro herramientas gratis.', card1: '2DClip', card2: 'FFmpeg', card3: 'Whisper', card4: 'Piper' },
+            { id: '4', graphicType: 'saas_alert_clones', script: 'Todos se ven igual.', card1: 'Todos iguales' },
+            { id: '5', graphicType: 'saas_stack_badges', script: 'Regla fija activa.', card1: 'Transiciones', card2: 'Animaciones', card3: 'Sonido', card4: 'Guía Maestra' },
+            { id: '6', graphicType: 'saas_cta_clean', script: 'Guarda este video.', card1: 'Guarda este video', card2: 'Para futuro' }
+        ]
+    }, 'Fábrica de reels');
+    assert.equal(cfg.motionStyle, 'saas_pro');
+    assert.equal(cfg.scenes[0].customBgUrl, 'https://cdn.example.com/bg1.jpg');
+    assert.equal(cfg.scenes[0].visualDecision, 'custom_bg');
+    assert.equal(cfg.scenes.every(ReelMotion.supports), true);
+});

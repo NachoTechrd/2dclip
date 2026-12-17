@@ -468,9 +468,21 @@
                     <div>
                         <label for="input-motion-style" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Estilo del video</label>
                         <select id="input-motion-style" onchange="updateMotionStyle(this.value)" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-white">
+                            <option value="saas_pro">✨ SaaS Pro (10 Layouts + Figma)</option>
                             <option value="editorial">Editorial animado</option>
                             <option value="cinematic">Cinemático</option>
                             <option value="classic">Clásico</option>
+                        </select>
+                    </div>
+                    <div id="saas-skin-settings" class="hidden">
+                        <label for="input-saas-skin" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Paleta / Skin SaaS Pro</label>
+                        <select id="input-saas-skin" onchange="updateSaasSkin(this.value)" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-emerald-300">
+                            <option value="obsidian_tech">🌌 Obsidian Tech</option>
+                            <option value="lime_cloud">🟢 Lime Cloud (Dokploy)</option>
+                            <option value="cyber_violet">🟣 Cyber Violet IA</option>
+                            <option value="luxury_gold">🟡 Luxury Gold</option>
+                            <option value="alert_red">🔴 Alert Crimson</option>
+                            <option value="editorial_light">⚪ Editorial Claro</option>
                         </select>
                     </div>
                     <div id="classic-subtitle-settings" class="hidden">
@@ -1113,7 +1125,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                     </div>
                     <div>
                         <h3 class="text-base font-black text-white leading-tight">
-                            Director IA: Azure &amp; Gemini
+                            Director de video con IA
                         </h3>
                         <p class="text-[11px] text-cyan-300 font-bold">Crea el guion, anima las escenas y añade un fondo relacionado con el tema.</p>
                     </div>
@@ -1124,7 +1136,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
             <!-- AI ENGINE SWITCHER (AZURE / GOOGLE GEMINI) -->
             <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-700/80 relative z-10">
                 <button type="button" id="ai-engine-btn-azure" onclick="setAIGeneratorEngine('azure')" class="py-2 px-3 rounded-lg text-xs font-black bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow transition">
-                    🔷 Azure (Vercel / Foundry)
+                    🔷 IA del servidor
                 </button>
                 <button type="button" id="ai-engine-btn-gemini" onclick="setAIGeneratorEngine('gemini')" class="py-2 px-3 rounded-lg text-xs font-black text-slate-300 hover:text-white transition">
                     ✨ Google Gemini Flash
@@ -1135,7 +1147,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
             <div id="azure-engine-info-box" class="bg-sky-950/40 border border-sky-500/40 rounded-2xl p-3 space-y-2 relative z-10">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-[11px] font-black text-sky-300 flex items-center gap-1.5">
-                        <span>🎬</span> Director automático de Azure
+                        <span>🎬</span> Director automático
                     </span>
                     <div class="flex items-center gap-2">
                         <span id="azure-key-status" class="text-[10px] font-bold text-slate-400"></span>
@@ -1144,6 +1156,10 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                         </button>
                     </div>
                 </div>
+                <label id="personal-azure-option" class="hidden text-xs text-slate-200">
+                    <input type="checkbox" id="personal-azure" onchange="refreshAzureModalStatus()">
+                    Usar mi propia cuenta de Azure para este clip
+                </label>
             </div>
                 <div class="space-y-1.5 pt-0.5 relative z-10">
                     <label class="flex items-center gap-2 text-[11px] font-bold text-slate-200 cursor-pointer">
@@ -1203,6 +1219,8 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                 </div>
                 <textarea id="gemini-topic-input" rows="2" placeholder="Déjalo vacío para que el Director IA invente un video random, o escribe 2 palabras (ej: 'ventas WhatsApp' o 'batería iPhone')..." class="w-full bg-slate-900 border border-slate-700 rounded-2xl p-3 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-amber-400 shadow-inner"></textarea>
                 
+                <label class="block text-xs text-slate-200 font-bold" for="posent-brief">Importar guion de POSENT</label>
+                <input id="posent-brief" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-200 py-2 file:rounded-lg file:bg-slate-700 file:text-white file:px-3 file:py-2 file:mr-2 focus-visible:outline focus-visible:outline-amber-400" />
                 <!-- Quick Suggestion Pills -->
                 <div class="flex flex-wrap gap-1.5">
                     <span class="text-[10px] text-slate-400 font-bold self-center">Atajos:</span>
@@ -1218,10 +1236,23 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
                 <div>
                     <label for="gemini-motion-style-select" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Modo Visual y Escenas</label>
                     <select id="gemini-motion-style-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-cyan-300">
-                        <option value="editorial" selected>Editorial animado (chat, datos y procesos)</option>
+                        <option value="saas_pro" selected>✨ SaaS Pro (10 Layouts + Figma + Anti-repetición)</option>
+                        <option value="editorial">Editorial animado (chat, datos y procesos)</option>
                         <option value="classic">Director híbrido (2.5D y SVG)</option>
                         <option value="cinematic">Cinemático (planos e imágenes)</option>
                         <option value="presenter">🧑‍🏫 Presentadora Animada</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="gemini-skin-select" class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Paleta / Skin (SaaS Pro)</label>
+                    <select id="gemini-skin-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-emerald-300">
+                        <option value="auto" selected>🎲 Auto (Rotar skin en NAKKIO Server)</option>
+                        <option value="obsidian_tech">🌌 Obsidian Tech</option>
+                        <option value="lime_cloud">🟢 Lime Cloud (Dokploy)</option>
+                        <option value="cyber_violet">🟣 Cyber Violet IA</option>
+                        <option value="luxury_gold">🟡 Luxury Gold</option>
+                        <option value="alert_red">🔴 Alert Crimson</option>
+                        <option value="editorial_light">⚪ Editorial Claro</option>
                     </select>
                 </div>
                 <div>
@@ -1586,6 +1617,7 @@ ESTRUCTURA DE 5 ESCENAS (20-22 SEGUNDOS TOTAL):
     <script src="/js/timeline-editor.js"></script>
     <script src="/js/recording-export.js"></script>
     <script src="/js/ai-services.js"></script>
+    <script src="/js/posent-reel.js"></script>
     <script src="/js/auth-cloud.js"></script>
     <script src="/js/main.js"></script>
 </body>

@@ -1,6 +1,12 @@
 // The same director is used by the web studio, both AI providers and the worker.
 const ReelMotion = (() => {
-    const types = ['editorial_flow', 'cinematic_chat', 'editorial_steps', 'editorial_metric', 'editorial_end'];
+    const editorialTypes = ['editorial_flow', 'cinematic_chat', 'editorial_steps', 'editorial_metric', 'editorial_end'];
+    const saasTypes = [
+        'saas_hero_factory', 'saas_compare', 'saas_grid_2x2', 'saas_alert_clones',
+        'saas_stack_badges', 'saas_radial_kpi', 'saas_funnel_merge', 'saas_cloud_toggles',
+        'saas_hub_fanout', 'saas_cta_clean'
+    ];
+    const types = [...editorialTypes, ...saasTypes];
     const brief = `Estilo editorial animado. Devuelve solo JSON con title, brand, domain y 5 scenes.
 En cada escena incluye id, duration en milisegundos (3500-5500), script hablado de 8-14 palabras, bannerTop de 2-4 palabras, bannerHighlight corto, card1, card2, card3 y graphicType.
 Abre en el primer segundo con una pregunta o problema cotidiano de 8 palabras como máximo. Cada frase revela una sola acción concreta que el espectador ve suceder. Enseña el mecanismo, luego el resultado. Varía la composición sin repetir dos seguidas:
@@ -9,12 +15,14 @@ editorial_steps: tres acciones sucesivas. editorial_metric: solo con cifra real 
 Termina con editorial_end: marca en card1, acción concreta en card2, destino real en card3 o vacío.
 Máximo 24 caracteres por tarjeta. No inventes precios, cifras, garantías ni datos de contacto.
 Usa palabras literales del guion al inicio de card2 y card3 para sincronizar sus entradas. Opcional beatFractions: dos fracciones crecientes entre 0.15 y 0.75 según la locución.
-Incluye un único themePrompt en la raíz del JSON: describe en inglés un entorno real del tema en 12-28 palabras, luz y profundidad, sin texto ni logos y con el centro despejado. Las escenas conservan visualDecision "svg_25d", sin fotos individuales, emojis ni sellos. SFX discretos: sfx, sfxBeat2 y sfxBeat3, elige "none", "FXS/pop.mp3" o "FXS/paper swipe.mp3".`;
+Incluye un único themePrompt en la raíz del JSON: describe en inglés un entorno real del tema en 12-28 palabras, luz y profundidad, sin texto ni logos y con el centro despejado. SFX discretos: sfx, sfxBeat2 y sfxBeat3, elige "none", "FXS/pop.mp3" o "FXS/paper swipe.mp3".`;
 
     const clamp = x => Math.max(0, Math.min(1, x));
     const ease = x => 1 - (1 - clamp(x)) ** 4;
     const clean = text => String(text || '').trim();
     const tokens = text => clean(text).split(/\s+/).filter(Boolean);
+    const isSaasPro = cfg => cfg?.motionStyle === 'saas_pro';
+    const isReelStyle = cfg => cfg?.motionStyle === 'editorial' || cfg?.motionStyle === 'saas_pro';
     function chunks(words) {
         const groups = [];
         let group = [], size = 0;
@@ -31,20 +39,23 @@ Incluye un único themePrompt en la raíz del JSON: describe en inglés un entor
         return groups;
     }
     function prepare(config, topic) {
-        config.motionStyle = 'editorial';
+        const saas = config.motionStyle === 'saas_pro';
+        config.motionStyle = saas ? 'saas_pro' : 'editorial';
         config.themePrompt = clean(config.themePrompt || topic || config.title || config.scenes[0]?.script).slice(0,320);
         let last;
         config.scenes.forEach((scene, i, all) => {
             const final = i === all.length - 1;
-            const fallback = types.slice(0, 3).filter(t => t !== last);
+            const pool = saas ? saasTypes.slice(0, 5) : editorialTypes.slice(0, 3);
+            const fallback = pool.filter(t => t !== last);
+            const endType = saas ? 'saas_cta_clean' : 'editorial_end';
             if (final) {
-                if (scene.graphicType !== 'editorial_end') {
+                if (scene.graphicType !== endType && scene.graphicType !== 'editorial_end') {
                     scene.card1 = config.brandName || config.brand || scene.bannerTop;
                     scene.card2 = scene.bannerHighlight || scene.bottomRibbon || scene.script;
                     scene.card3 = '';
                 }
-                scene.graphicType = 'editorial_end';
-            } else if (!types.includes(scene.graphicType) || scene.graphicType === 'editorial_end' ||
+                scene.graphicType = saas && scene.graphicType !== 'editorial_end' ? 'saas_cta_clean' : (scene.graphicType === 'saas_cta_clean' ? 'saas_cta_clean' : endType);
+            } else if (!types.includes(scene.graphicType) || scene.graphicType === 'editorial_end' || scene.graphicType === 'saas_cta_clean' ||
                 scene.graphicType === last || (scene.graphicType === 'editorial_metric' && !/\d/.test(scene.card1))) {
                 scene.graphicType = fallback[i % fallback.length];
             }
@@ -52,8 +63,16 @@ Incluye un único themePrompt en la raíz del JSON: describe en inglés un entor
             scene.card1 = clean(scene.card1 || scene.bannerHighlight || scene.bannerTop || scene.script);
             scene.card2 = clean(scene.card2 || (final && (config.ctaText || scene.bannerHighlight)) || '');
             scene.card3 = clean(scene.card3);
-            Object.assign(scene, { visualDecision: 'svg_25d', customBgPrompt: '', imagePrompt: '', customBgUrl: '', clipUrl: '',
-                overlayImg1: '', overlayImg2: '', reactionEmoji: '', stampText: '', timerBadge: '', bottomRibbon: '' });
+            // Preserve customBgUrl & customBgPrompt in saas_pro; keep editorial's legacy single-theme contract intact
+            const keepBgUrl = saas ? clean(scene.customBgUrl) : '';
+            const keepBgPrompt = saas ? clean(scene.customBgPrompt || scene.visualPrompt) : '';
+            Object.assign(scene, {
+                visualDecision: keepBgUrl || keepBgPrompt ? 'custom_bg' : 'svg_25d',
+                customBgPrompt: keepBgPrompt,
+                customBgUrl: keepBgUrl,
+                imagePrompt: '', clipUrl: '', overlayImg1: '', overlayImg2: '',
+                reactionEmoji: '', stampText: '', timerBadge: '', bottomRibbon: ''
+            });
             scene.sfx ??= 'none';
             scene.sfxBeat2 ??= 'FXS/pop.mp3';
             scene.sfxBeat3 ??= 'none';
@@ -86,15 +105,16 @@ Incluye un único themePrompt en la raíz del JSON: describe en inglés un entor
             const i = script.findIndex((w,i) => words.includes(w) && starts[i] >= duration*min && starts[i] <= duration*max);
             return i < 0 ? fallback : starts[i]/duration;
         }
-        const end = scene.graphicType === 'editorial_end';
+        const end = scene.graphicType === 'editorial_end' || scene.graphicType === 'saas_cta_clean';
         const middle = match(scene.card2, .14, .46, end ? .2 : .31);
         return [0, middle, match(scene.card3, middle+.15, .76, end ? Math.max(.5,middle+.16) : .65)];
     }
 
     function supports(scene) {
-        return types.includes(scene.graphicType) && Boolean(clean(scene.card1)) && !scene.customBgUrl && !scene.clipUrl
+        return types.includes(scene.graphicType) && Boolean(clean(scene.card1)) && !scene.clipUrl
             && !scene.overlayImg1 && !scene.overlayImg2 && !scene.jailBars && !scene.stampText;
     }
-    return { brief, prepare, wordStarts, beats, supports, chunks, ease, clamp };
+    const pan = (index, progress, count) => 42 + 16 * clamp((index + clamp(progress)) / Math.max(1, count));
+    return { brief, prepare, wordStarts, beats, supports, chunks, ease, clamp, pan, isSaasPro, isReelStyle, types, saasTypes };
 })();
 if (typeof module !== 'undefined') module.exports = ReelMotion;

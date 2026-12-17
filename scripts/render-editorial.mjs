@@ -3,7 +3,7 @@ import { once } from 'node:events';
 
 // Advance the stage on a frame clock, independent of the worker's screen recorder.
 export async function renderEditorial(page, durations, output) {
-  const fps = 30;
+  const fps = process.env.CLIP_EDITORIAL_FPS === '60' ? 60 : 30;
   const marks = await page.evaluate(async ({ durations, fps }) => {
     await document.fonts.load('700 48px ReelSans');
     const config = window.currentConfig;
@@ -36,8 +36,10 @@ export async function renderEditorial(page, durations, output) {
   proc.on('error', error => { failure = error; });
   try {
     for (const mark of marks) {
-      await page.evaluate(({sceneIndex, durationMs}) => {
+      await page.evaluate(async ({sceneIndex, durationMs}) => {
         renderScene(sceneIndex, {durationMs, offline:true, manual:true});
+        const theme = document.querySelector('.reel-theme');
+        if (theme && theme.src && !theme.complete) await theme.decode().catch(() => {});
       }, mark);
       for (let frame=mark.startFrame; frame<mark.endFrame; frame++) {
         if (failure) throw failure;

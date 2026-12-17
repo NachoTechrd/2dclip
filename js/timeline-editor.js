@@ -439,9 +439,13 @@
             document.getElementById('input-price-tag').value = currentConfig.priceTag || 'SÍGUEME HOY';
             document.getElementById('input-cta-text').value = currentConfig.ctaText || 'SÍGUEME @NACHOTECH';
             document.getElementById('input-highlight-style').value = currentConfig.highlightStyle || 'hl-box';
-            const motionStyle = ['classic', 'cinematic'].includes(currentConfig.motionStyle) ? currentConfig.motionStyle : 'editorial';
+            const motionStyle = ['classic', 'cinematic', 'saas_pro'].includes(currentConfig.motionStyle) ? currentConfig.motionStyle : 'editorial';
             document.getElementById('input-motion-style').value = motionStyle;
             document.getElementById('classic-subtitle-settings').classList.toggle('hidden', motionStyle !== 'classic');
+            const skinWrap = document.getElementById('saas-skin-settings');
+            const skinSel = document.getElementById('input-saas-skin');
+            if (skinWrap) skinWrap.classList.toggle('hidden', motionStyle !== 'saas_pro');
+            if (skinSel) skinSel.value = currentConfig.skin || 'obsidian_tech';
             setStageAspectRatio(currentConfig.aspectRatio || currentAspectRatio, false);
         }
 
@@ -456,9 +460,18 @@
         function updateMotionStyle(style) {
             currentConfig.motionStyle = style;
             document.getElementById('classic-subtitle-settings').classList.toggle('hidden', style !== 'classic');
+            const skinWrap = document.getElementById('saas-skin-settings');
+            if (skinWrap) skinWrap.classList.toggle('hidden', style !== 'saas_pro');
             sceneStartTime = performance.now();
             renderScene(currentSceneIndex);
             renderActiveSceneEditor();
+        }
+
+        function updateSaasSkin(skin) {
+            currentConfig.skin = skin;
+            sceneStartTime = performance.now();
+            renderScene(currentSceneIndex);
+            saveStateToLocalStorage();
         }
 
         function updateHighlightStyle(styleClass) {

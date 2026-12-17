@@ -4,7 +4,7 @@
   "description": "Estudio 2D con IA, sincronización multidispositivo MongoDB Atlas y Cloudinary",
   "main": "api/tts.js",
   "scripts": {
-    "test": "node --test tests/editorial-motion.test.js tests/nakkio-storyboard.test.js tests/reel-motion.test.js"
+    "test": "node --test tests/editorial-motion.test.js tests/nakkio-storyboard.test.js tests/reel-motion.test.js tests/posent-reel.test.js"
   },
   "dependencies": {
     "mongodb": "^6.5.0",

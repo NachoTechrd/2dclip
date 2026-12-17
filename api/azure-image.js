@@ -27,11 +27,8 @@ module.exports = async function handler(req, res) {
     const body = req.body || {};
     const azConfig = getAzureConfig(body, userSettings);
 
-    if (!azConfig.endpoint || !azConfig.apiKey) {
-        return res.status(400).json({
-            error: 'Falta configurar AZURE_OPENAI_ENDPOINT o AZURE_OPENAI_API_KEY en Vercel o Claves API.'
-        });
-    }
+    if (!azConfig.endpoint || !azConfig.apiKey) return res.status(400).json({error:azConfig.error});
+    if (!azConfig.imageDeployment) return res.status(400).json({error:'Falta NAKKIO_AI_IMAGE_MODEL en el servidor.'});
 
     const { prompt, style = 'vector25d', size = '1024x1536', quality = 'medium' } = body;
     if (!prompt || !String(prompt).trim()) {
@@ -39,13 +36,11 @@ module.exports = async function handler(req, res) {
     }
 
     const styledPrompt = buildStyledImagePrompt(prompt, style);
-    let candidates = buildAzureCandidateUrls(azConfig.endpoint, azConfig.imageDeployment, 'image');
-    if (candidates.length === 0) {
-        return res.status(400).json({ error: 'AZURE_OPENAI_ENDPOINT inválido.' });
-    }
+    const gateway = azConfig.provider === 'gateway';
+    let candidates = gateway ? [] : buildAzureCandidateUrls(azConfig.endpoint, azConfig.imageDeployment, 'image');
 
     // Misma ruta y dimensiones que aiImageGeneration de Nakkio. FLUX recibe ancho y alto.
-    const flux = /^Nakkio-FLUX\.2-(pro|flex)$/i.exec(azConfig.imageDeployment);
+    const flux = !gateway && /^Nakkio-FLUX\.2-(pro|flex)$/i.exec(azConfig.imageDeployment);
     if (flux) {
         const service = new URL(candidates[0].url);
         service.hostname = service.hostname.replace(/\.openai\.azure\.com$/i, '.services.ai.azure.com');
@@ -55,8 +50,14 @@ module.exports = async function handler(req, res) {
     const [width, height] = size === '1024x1024' ? [1024,1024] : size === '1536x1024' ? [1344,768]
         : body.aspectRatio === '4:5' ? [896,1120] : [768,1344];
     let generatedItem = null;
-    let usedEndpoint = '';
     let lastError = '';
+    if (gateway) {
+        try {
+            generatedItem = await require('../lib/ai-provider').gatewayImage(azConfig, styledPrompt, size);
+        } catch (err) {
+            return res.status(502).json({error:err.message});
+        }
+    }
 
     for (const candidate of candidates) {
         const sizeCandidates = size === '1024x1536' ? ['1024x1536', '1024x1792', '1024x1024'] : [size, '1024x1024'];
@@ -92,7 +93,6 @@ module.exports = async function handler(req, res) {
                             (/^https:\/\//i.test(output) ? { url: output } : { b64_json: output }));
                         if (item && (item.b64_json || item.url)) {
                             generatedItem = item;
-                            usedEndpoint = candidate.url;
                             break;
                         }
                     } else {
@@ -138,7 +138,7 @@ module.exports = async function handler(req, res) {
             success: true,
             url: finalUrl,
             deployment: azConfig.imageDeployment,
-            endpoint: usedEndpoint
+            provider: azConfig.provider
         });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'Error procesando imagen generada.' });

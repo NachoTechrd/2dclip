@@ -410,6 +410,7 @@ RESPONDE EXCLUSIVAMENTE CON UN JSON VÁLIDO:
 }
 
 async function callAzureChat(azConfig, messages) {
+  if (azConfig.provider === 'gateway') return require('../lib/ai-provider').gatewayChat(azConfig, messages);
   const candidates = buildAzureCandidateUrls(azConfig.endpoint, azConfig.chatDeployment, 'chat');
   if (candidates.length === 0) {
     throw new Error('AZURE_OPENAI_ENDPOINT inválido o no configurado en 2DClip.');
@@ -502,7 +503,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       success: true,
       service: '2dclip-nakkio-director',
-      configured: Boolean(az.endpoint && az.apiKey),
+      configured: az.configured,
+      provider: az.provider,
       formulas: NARRATIVE_FORMULAS,
       motionStyles: MOTION_STYLES,
       highlightStyles: HIGHLIGHT_STYLES,
@@ -532,11 +534,7 @@ module.exports = async function handler(req, res) {
       rawAz.azureDeployment || rawAz.chatDeployment || rawAz.deployment || body.azureDeployment,
   };
   const azConfig = getAzureConfig(normalizedAzInput, {});
-  if (!azConfig.endpoint || !azConfig.apiKey) {
-    return res.status(400).json({
-      error: 'Faltan credenciales Azure OpenAI (azureConfig en request o AZURE_OPENAI_* en Vercel).',
-    });
-  }
+  if (!azConfig.configured) return res.status(400).json({error:azConfig.error});
 
   try {
     return res.status(200).json(await directVideo(body, azConfig));
@@ -591,7 +589,7 @@ async function directVideo(body, azConfig) {
 
     const parsed = normalizeAiScriptPayload(extractJsonObject(result.content));
     if (!parsed || !Array.isArray(parsed.scenes) || parsed.scenes.length < 2) {
-      throw new Error('Azure respondió sin escenas válidas.');
+      throw new Error('La IA respondió sin escenas válidas.');
     }
 
     parsed.brand = parsed.brand || brandTag;
@@ -613,6 +611,7 @@ async function directVideo(body, azConfig) {
       success: true,
       formulaUsed,
       motionStyleUsed: parsed.motionStyle,
+      provider: azConfig.provider,
       highlightStyleUsed: parsed.highlightStyle,
       model: result.model || azConfig.chatDeployment,
       config: parsed,

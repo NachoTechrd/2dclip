@@ -224,10 +224,541 @@ function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
         });
         layer(450,752,enter[2],1,()=>text(labels[2],0,0,38,700,muted));
     }
+
+    // ---- SAAS PRO MOTION GRAPHICS (Reference-grade dark glass & progressive beats) ----
+    const s4 = [
+        String(scene.card1 || '').trim(),
+        String(scene.card2 || '').trim(),
+        String(scene.card3 || '').trim(),
+        String(scene.card4 || '').trim(),
+    ];
+    const subs = [
+        String(scene.sub1 || '').trim(),
+        String(scene.sub2 || '').trim(),
+        String(scene.sub3 || '').trim(),
+        String(scene.sub4 || '').trim(),
+    ];
+    const badges = [
+        String(scene.badge1 || '').trim(),
+        String(scene.badge2 || '').trim(),
+        String(scene.badge3 || '').trim(),
+        String(scene.badge4 || '').trim(),
+    ];
+    const enter4 = [0, 0.22, 0.44, 0.66].map(f => ease((time - f * duration + 140) / 420));
+
+    function pill(x, y, w, h, fill, strokeCol, txt, txtCol, fs=24) {
+        box(x - w/2, y - h/2, w, h, h/2, fill, strokeCol, 2);
+        text(txt, x, y + 1, fs, w - 20, txtCol);
+    }
+
+    function waveform(cx, cy, bars, col) {
+        const gap = 18;
+        const startX = cx - ((bars - 1) * gap) / 2;
+        for (let k = 0; k < bars; k++) {
+            const centerBoost = 1 - Math.abs(k - (bars - 1) / 2) / ((bars + 1) / 2);
+            const h = 10 + centerBoost * 24 + Math.sin(phase * 7 + k * 0.9) * 8;
+            stroke([[startX + k * gap, cy - h], [startX + k * gap, cy + h]], col, 7);
+        }
+    }
+
+    // 1) saas_hero_factory: Minimalist factory/engine outline + reels flowing out along curved dotted path
+    function saasHeroFactory() {
+        const p0 = enter[0], p1 = enter[1], p2 = enter[2];
+        // Subtle floor glow
+        const gGlow = ctx.createRadialGradient(450, 560, 20, 450, 560, 380);
+        gGlow.addColorStop(0, accent + '26');
+        gGlow.addColorStop(1, 'transparent');
+        ctx.fillStyle = gGlow;
+        ctx.fillRect(0, 140, 900, 680);
+
+        // Factory wireframe on the left
+        layer(270, 430 + 26 * (1 - p0), p0, 0.94 + 0.06 * p0, () => {
+            // Chimneys
+            box(-120, -205, 42, 115, 8, '#0b192c', '#38bdf8', 4);
+            box(-112, -188, 26, 12, 4, '#22d399', null);
+            box(-48, -172, 36, 86, 8, '#0b192c', '#38bdf8', 4);
+            box(-41, -158, 22, 10, 4, '#22d399', null);
+            // Animated smoke puffs
+            for (let s = 0; s < 3; s++) {
+                const cyc = (phase * 0.65 + s * 0.33) % 1;
+                const sx = -98 + s * 22 + Math.sin(phase * 2 + s) * 10;
+                const sy = -222 - cyc * 75;
+                dot(sx, sy, 14 + cyc * 14, `rgba(148,184,220,${(1 - cyc) * 0.32})`);
+            }
+            // Sawtooth roof body
+            ctx.beginPath();
+            ctx.moveTo(-185, 115);
+            ctx.lineTo(-185, -105);
+            ctx.lineTo(-65, -45);
+            ctx.lineTo(-65, -105);
+            ctx.lineTo(55, -45);
+            ctx.lineTo(55, -105);
+            ctx.lineTo(175, -45);
+            ctx.lineTo(175, 115);
+            ctx.closePath();
+            const fg = ctx.createLinearGradient(0, -105, 0, 115);
+            fg.addColorStop(0, '#0f213a');
+            fg.addColorStop(1, '#081120');
+            ctx.fillStyle = fg;
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            // Base platform
+            box(-202, 112, 404, 16, 8, '#172d4a', '#38bdf866', 2);
+            // Windows + glowing green door
+            box(-140, 2, 52, 54, 10, '#0d2238', '#38bdf8', 3);
+            box(-55, 2, 52, 54, 10, '#0e352f', '#22d399', 3);
+            box(30, 2, 52, 54, 10, '#0d2238', '#38bdf8', 3);
+            box(106, -12, 54, 126, 10, '#0f3c33', '#22d399', 3);
+            // Brand mini badge on roof
+            box(16, -150, 74, 74, 18, '#0b1220', '#334155', 2);
+            text((s4[0] || 'AI').slice(0, 4).toUpperCase(), 53, -112, 28, 60, accent);
+        });
+
+        // Curved dashed conveyor arc
+        if (p1 > 0.05) {
+            ctx.save();
+            ctx.setLineDash([12, 12]);
+            ctx.lineDashOffset = -phase * 48;
+            ctx.beginPath();
+            ctx.moveTo(415, 445);
+            ctx.quadraticCurveTo(540, 345, 675, 345);
+            ctx.strokeStyle = '#22d399aa';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Flying output reel card #1 (smaller, mid-arc)
+        layer(520, 415 - 12 * Math.sin(phase * 3), p1 * 0.55, 0.72, () => {
+            ctx.rotate(-0.08);
+            box(-75, -105, 150, 210, 24, '#091525cc', '#22d39977', 3);
+            text('REEL', 0, -68, 20, 110, '#94a3b8');
+            waveform(0, -10, 5, '#38bdf8');
+            box(-50, 44, 100, 36, 10, '#0d2e29', '#22d399', 2);
+            text('AUTO', 0, 62, 18, 86, '#22d399');
+        });
+
+        // Main output reel card #2 (foreground hero)
+        layer(690, 340 + 10 * Math.sin(phase * 2.6), p1, 0.92 + 0.08 * p1, () => {
+            ctx.rotate(-0.05);
+            box(-102, -138, 204, 276, 30, '#0a1628', '#22d399', 4);
+            text((s4[1] || 'REEL PRO').slice(0, 14).toUpperCase(), 0, -96, 22, 170, '#cbd5e1');
+            waveform(0, -16, 7, '#38bdf8');
+            box(-72, 54, 144, 52, 14, '#0c332c', '#22d399', 3);
+            text((s4[2] || 'AUTO 24/7').slice(0, 12).toUpperCase(), 0, 81, 24, 128, '#34d399');
+        });
+
+        // Optional bottom summary pill
+        if (scene.footerText || s4[3]) {
+            layer(450, 690 + 22 * (1 - p2), p2, 1, () => {
+                pill(0, 0, 640, 74, '#091628ee', accent + 'aa', (scene.footerText || s4[3]).toUpperCase(), accent, 27);
+            });
+        }
+    }
+
+    // 2) saas_compare: App dashboard panel + progress bar + 2 side-by-side comparison cards (amber/warn vs emerald/optimal)
+    function saasCompare() {
+        const p0 = enter[0], p1 = enter[1], p2 = enter[2];
+        const pct = Math.max(10, Math.min(95, Number(scene.progressPct) || 32));
+        layer(450, 405 + 24 * (1 - p0), p0, 0.95 + 0.05 * p0, () => {
+            // Outer glass dashboard frame
+            const g = ctx.createLinearGradient(-410, -340, 410, 340);
+            g.addColorStop(0, '#0c182c');
+            g.addColorStop(1, '#070f1d');
+            box(-410, -335, 820, 670, 36, g, '#38bdf8cc', 3.5);
+
+            // Header bar: icon + title left, badge right
+            box(-365, -295, 58, 58, 14, '#0b1220', '#293b56', 2);
+            text((s4[0] || 'AI').slice(0, 2).toUpperCase(), -336, -265, 24, 46, accent);
+            text(s4[0] || currentConfig?.brandName || 'NAKKIO PRO', -288, -265, 34, 380, white, 'left');
+            pill(240, -266, 250, 52, '#0c2d27', '#22d399', (badges[0] || 'PLAN · $0').toUpperCase(), '#34d399', 22);
+
+            // Progress bar section
+            text(subs[0] || 'Uso y rendimiento', -362, -182, 26, 360, '#cbd5e1', 'left');
+            text((badges[1] || `BAJO CONSUMO · ${pct}%`).toUpperCase(), 362, -182, 25, 340, '#34d399', 'right');
+            box(-365, -148, 730, 36, 18, '#162540', '#253959', 2);
+            const fillW = Math.max(60, 730 * (pct / 100) * ease(time / 900));
+            box(-365, -148, fillW, 36, 18, '#22d399', null);
+
+            // Left comparison card (Warning / Slow / Expensive)
+            layer(-190, 96 + 24 * (1 - p1), 0.35 + 0.65 * p1, 0.96 + 0.04 * p1, () => {
+                box(-175, -190, 350, 380, 28, '#121b30', '#eab308bb', 3);
+                text(s4[1] || 'Método tradicional', 0, -110, 34, 305, '#facc15');
+                text(subs[1] || 'Lento y costoso', 0, -56, 23, 305, '#94a3b8');
+                // High yellow bar
+                box(-130, 8, 260, 32, 12, '#1f2937', null);
+                box(-130, 8, 224 * p1, 32, 12, '#eab308', null);
+                text((badges[2] || 'EVITAR AL INICIO').toUpperCase(), 0, 108, 22, 290, '#eab308');
+            });
+
+            // Right comparison card (Optimal / Emerald / Animated waveform)
+            layer(190, 96 + 24 * (1 - p2), 0.35 + 0.65 * p2, 0.96 + 0.04 * p2, () => {
+                box(-175, -190, 350, 380, 28, '#0a2426', '#22d399', 4);
+                text(s4[2] || 'Con IA Pro', 0, -110, 34, 305, white);
+                text(subs[2] || 'Rápido · 24/7', 0, -56, 23, 305, '#cbd5e1');
+                waveform(0, 24, 7, '#34d399');
+                box(-112, 92, 224, 54, 14, '#22d399', null);
+                text((badges[3] || 'ÓPTIMO').toUpperCase(), 0, 120, 24, 200, '#041210');
+            });
+        });
+    }
+
+    // 3) saas_grid_2x2: 2x2 grid illuminating progressively per beat + bottom status counter bar
+    function saasGrid2x2() {
+        const items = [
+            { title: s4[0] || 'Paso 1', sub: subs[0] || 'Motor visual', badge: badges[0] || '$0', col: '#38bdf8' },
+            { title: s4[1] || 'Paso 2', sub: subs[1] || 'Edición exacta', badge: badges[1] || '$0', col: '#f59e0b' },
+            { title: s4[2] || 'Paso 3', sub: subs[2] || 'Subtítulos auto', badge: badges[2] || '$0', col: '#a855f7' },
+            { title: s4[3] || 'Paso 4', sub: subs[3] || 'Voz profesional', badge: badges[3] || '$0', col: '#22d399' },
+        ];
+        const coords = [[-204, 220], [204, 220], [-204, 504], [204, 504]];
+        let litCount = 0;
+
+        items.forEach((it, i) => {
+            const p = enter4[i];
+            const lit = p > 0.35;
+            if (lit) litCount++;
+            const [ox, oy] = coords[i];
+            layer(450 + ox, oy + 18 * (1 - p), lit ? (0.45 + 0.55 * p) : 0.28, lit ? (0.96 + 0.04 * p) : 0.96, () => {
+                const bg = lit ? '#0d1a2e' : '#0a1220';
+                box(-188, -124, 376, 248, 28, bg, lit ? it.col : '#1e2c42', lit ? 4 : 2);
+                // Top-right badge
+                if (lit && it.badge) {
+                    box(104, -104, 66, 36, 10, '#0c352d', '#22d39988', 2);
+                    text(it.badge, 137, -85, 20, 56, '#34d399');
+                }
+                // Crisp vector icon per slot
+                if (i === 0) {
+                    ctx.save(); ctx.translate(0, -48); ctx.rotate(0.45 + phase * 0.25);
+                    box(-28, -28, 56, 56, 14, it.col + '18', lit ? it.col : '#475569', 4);
+                    ctx.restore();
+                } else if (i === 1) {
+                    box(-62, -72, 46, 46, 11, it.col + '28', lit ? it.col : '#475569', 3.5);
+                    stroke([[0, -76], [0, -22]], lit ? white : '#475569', 4);
+                    box(16, -72, 46, 46, 11, it.col + '28', lit ? it.col : '#475569', 3.5);
+                } else if (i === 2) {
+                    box(-42, -72, 84, 12, 6, lit ? it.col + '99' : '#334155', null);
+                    box(-58, -50, 116, 12, 6, lit ? it.col : '#334155', null);
+                    box(-30, -28, 60, 12, 6, lit ? it.col + '88' : '#334155', null);
+                } else {
+                    waveform(0, -48, 7, lit ? it.col : '#334155');
+                }
+                text(it.title, 0, 26, 36, 330, lit ? white : '#64748b');
+                text(it.sub, 0, 74, 24, 330, lit ? it.col : '#475569');
+            });
+        });
+
+        // Bottom summary bar
+        const foot = (scene.footerText || `SISTEMA ACTIVO: ${litCount}/4 LISTAS · $0`).replace(/\{n\}/g, String(litCount));
+        layer(450, 720, enter[0], 1, () => {
+            box(-386, -42, 772, 84, 22, '#091824', '#22d399aa', 3);
+            text(foot.toUpperCase(), 0, 1, 29, 710, '#34d399');
+        });
+    }
+
+    // 4) saas_alert_clones: 4 identical red wireframe cards ("IGUAL") + red warning banner below
+    function saasAlertClones() {
+        const cloneLabel = (badges[0] || 'IGUAL').toUpperCase();
+        const xs = [132, 344, 556, 768];
+        xs.forEach((cx, i) => {
+            const p = enter4[i];
+            layer(cx, 330 + 26 * (1 - p), p, 0.94 + 0.06 * p, () => {
+                box(-88, -190, 176, 380, 24, '#0f1322', '#f43f5ecc', 3);
+                box(-62, -158, 124, 30, 9, '#232c3d', null);
+                box(-62, -106, 124, 152, 16, '#232c3d', null);
+                box(-62, 66, 124, 22, 8, '#232c3d', null);
+                text(cloneLabel, 0, 134, 24, 148, '#fb7185');
+            });
+        });
+        // Bottom alert banner
+        const pFoot = enter[1];
+        layer(450, 650 + 24 * (1 - pFoot), pFoot, 0.96 + 0.04 * pFoot, () => {
+            box(-396, -74, 792, 148, 26, '#131627', '#f43f5ecc', 3);
+            box(-374, -46, 8, 92, 4, '#f43f5e', null);
+            text(s4[0] || 'Todos se ven exactamente iguales', -342, -18, 34, 520, white, 'left');
+            text(s4[1] || subs[0] || 'Falta identidad visual propia', -342, 28, 24, 520, '#94a3b8', 'left');
+            box(210, -24, 156, 48, 12, '#3b1525', '#f43f5e', 2);
+            text((badges[1] || 'GENÉRICO').toUpperCase(), 288, 1, 21, 136, '#fb7185');
+        });
+    }
+
+    // 5) saas_stack_badges: 3 colored-accent rows with progressive beat reveal + optional 4th lock summary card
+    function saasStackBadges() {
+        const hasLock = Boolean(s4[3] || scene.footerText);
+        const rows = [
+            { title: s4[0] || 'Transiciones', sub: subs[0] || 'Cortes y ritmo detectados', badge: badges[0] || 'ACTIVO', col: '#22d399' },
+            { title: s4[1] || 'Animaciones', sub: subs[1] || 'Curvas, zoom y entradas', badge: badges[1] || 'ACTIVO', col: '#38bdf8' },
+            { title: s4[2] || 'Diseño de sonido', sub: subs[2] || 'Impactos y golpes de voz', badge: badges[2] || 'ACTIVO', col: '#f59e0b' },
+        ];
+        const baseY = hasLock ? 146 : 206;
+        const stepY = hasLock ? 164 : 186;
+        rows.forEach((rw, i) => {
+            const p = enter4[i];
+            const lit = p > 0.3;
+            layer(450 - 26 * (1 - p), baseY + i * stepY, lit ? (0.4 + 0.6 * p) : 0.30, 0.97 + 0.03 * p, () => {
+                box(-398, -68, 796, 136, 26, lit ? '#0d182d' : '#09111f', lit ? rw.col + 'cc' : '#243247', lit ? 3.2 : 2);
+                box(-372, -42, 8, 84, 4, lit ? rw.col : '#334155', null);
+                text(rw.title, -338, -18, 36, 480, lit ? white : '#64748b', 'left');
+                text(rw.sub, -338, 28, 24, 480, lit ? '#94a3b8' : '#475569', 'left');
+                box(204, -24, 166, 48, 12, lit ? rw.col + '1f' : '#111a2c', lit ? rw.col : '#334155', 2.5);
+                text(rw.badge.toUpperCase(), 287, 1, 20, 148, lit ? rw.col : '#475569');
+            });
+        });
+        if (hasLock) {
+            const pLock = enter4[3];
+            layer(450, 678 + 26 * (1 - pLock), pLock, 0.95 + 0.05 * pLock, () => {
+                box(-398, -82, 796, 164, 28, '#082223', '#22d399', 4);
+                ctx.save(); ctx.translate(-310, 0);
+                arc(0, -18, 22, '#34d399', 5, Math.PI, Math.PI);
+                box(-30, -16, 60, 48, 12, '#0c332d', '#34d399', 4.5);
+                dot(0, 8, 6, '#34d399');
+                ctx.restore();
+                text(s4[3] || scene.footerText || 'Sistema Activo 24/7', -235, -20, 38, 590, white, 'left');
+                text((subs[3] || badges[3] || 'REGLA FIJA ACTIVA EN CADA REEL').toUpperCase(), -235, 28, 23, 590, '#34d399', 'left');
+            });
+        }
+    }
+
+    // 6) saas_radial_kpi: Giant glowing radial ring (24/7, 3 SEG, $0) + orbiting energy dots (ref: WhatsApp v2_01)
+    function saasRadialKpi() {
+        const p0 = enter[0], p1 = enter[1];
+        layer(450, 360, p0, 0.88 + 0.12 * p0, () => {
+            // Soft outer aura
+            const g = ctx.createRadialGradient(0, 0, 80, 0, 0, 300);
+            g.addColorStop(0, accent + '30');
+            g.addColorStop(1, 'transparent');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 0, 300, 0, tau); ctx.fill();
+
+            // Orbiting ambient orbs
+            for (let k = 0; k < 4; k++) {
+                const ang = phase * 0.65 + k * (tau / 4) - 0.5;
+                const rr = 232 + (k % 2) * 34;
+                dot(Math.cos(ang) * rr, Math.sin(ang) * rr, 11 + (k % 2) * 5, (k % 2 ? '#38bdf8' : accent) + '66');
+            }
+            // Dark inner disc + dual arc ring
+            ctx.beginPath(); ctx.arc(0, 0, 178, 0, tau);
+            ctx.fillStyle = '#091426'; ctx.fill();
+            arc(0, 0, 186, '#1c3654', 18);
+            const sweep = tau * 0.72 * ease(time / 950);
+            arc(0, 0, 186, accent, 18, -Math.PI * 0.85 + phase * 0.35, sweep);
+            text(s4[0] || '24/7', 0, -18, 92, 310, accent);
+            text((s4[1] || subs[0] || 'RESPUESTA ACTIVA').toUpperCase(), 0, 56, 25, 290, white);
+        });
+        if (s4[2] || scene.footerText) {
+            layer(450, 648 + 20 * (1 - p1), p1, 1, () => {
+                pill(0, 0, 620, 74, '#091628ee', accent + 'aa', (s4[2] || scene.footerText).toUpperCase(), accent, 27);
+            });
+        }
+    }
+
+    // 7) saas_funnel_merge: 2 top channel cards (WhatsApp emerald + Instagram pink) converging with glowing pulse lines into 1 AI card (ref: v2_04)
+    function saasFunnelMerge() {
+        const p0 = enter[0], p1 = enter[1], p2 = enter[2];
+        const colL = '#22d399', colR = '#ec4899';
+        // Converging energy lines from top cards into bottom AI card
+        if (p1 > 0.05) {
+            stroke([[245, 278], [415, 452]], colL + '88', 4);
+            stroke([[655, 278], [485, 452]], colR + '88', 4);
+            const tPulse = (phase * 0.9) % 1;
+            const lx = 245 + (415 - 245) * tPulse, ly = 278 + (452 - 278) * tPulse;
+            const rx = 655 + (485 - 655) * ((tPulse + 0.5) % 1), ry = 278 + (452 - 278) * ((tPulse + 0.5) % 1);
+            dot(lx, ly, 16, colL + '44'); dot(lx, ly, 7, white);
+            dot(rx, ry, 16, colR + '44'); dot(rx, ry, 7, white);
+        }
+        // Top-left card (Channel 1)
+        layer(245, 200 + 22 * (1 - p0), p0, 0.95 + 0.05 * p0, () => {
+            box(-190, -78, 380, 156, 26, '#0b182a', colL + 'cc', 3);
+            box(-168, -48, 7, 96, 4, colL, null);
+            text(s4[0] || 'WhatsApp', -138, -16, 36, 300, white, 'left');
+            text(subs[0] || 'Mensajes 24/7', -138, 30, 23, 300, '#94a3b8', 'left');
+        });
+        // Top-right card (Channel 2)
+        layer(655, 200 + 22 * (1 - p1), p1, 0.95 + 0.05 * p1, () => {
+            box(-190, -78, 380, 156, 26, '#151226', colR + 'cc', 3);
+            box(-168, -48, 7, 96, 4, colR, null);
+            text(s4[1] || 'Instagram', -138, -16, 36, 300, white, 'left');
+            text(subs[1] || 'DMs al instante', -138, 30, 23, 300, '#94a3b8', 'left');
+        });
+        // Bottom unified AI Hub card
+        layer(450, 535 + 26 * (1 - p2), p2, 0.94 + 0.06 * p2, () => {
+            box(-396, -86, 792, 172, 28, '#0b172b', '#38bdf8', 3.5);
+            box(-368, -54, 8, 108, 4, '#38bdf8', null);
+            text(s4[2] || 'Asistente con IA', -334, -20, 42, 480, white, 'left');
+            text(subs[2] || 'Conectado directo a tu negocio', -334, 30, 25, 480, '#94a3b8', 'left');
+            box(212, -26, 154, 52, 14, '#0c2942', '#38bdf8', 2.5);
+            text((badges[2] || 'EN LÍNEA').toUpperCase(), 289, 1, 21, 134, '#7dd3fc');
+        });
+    }
+
+    // 8) saas_cloud_toggles: Glowing vector cloud/core above connected to 2 toggle-switch cards below (ref: Dokploy v1_03, v1_08)
+    function saasCloudToggles() {
+        const p0 = enter[0], p1 = enter[1], p2 = enter[2];
+        // Connecting curved lines from cloud to bottom cards
+        if (p1 > 0.05) {
+            ctx.save(); ctx.strokeStyle = accent + 'aa'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(355, 320); ctx.quadraticCurveTo(240, 385, 240, 468); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(545, 320); ctx.quadraticCurveTo(660, 385, 660, 468); ctx.stroke();
+            const tp = (phase * 0.85) % 1;
+            dot(355 - 115 * tp, 320 + 148 * tp, 9, white);
+            dot(545 + 115 * tp, 320 + 148 * tp, 9, white);
+            ctx.restore();
+        }
+        // Vector cloud silhouette at top
+        layer(450, 225 + 20 * (1 - p0), p0, 0.94 + 0.06 * p0, () => {
+            ctx.beginPath();
+            ctx.moveTo(-165, 86);
+            ctx.bezierCurveTo(-225, 86, -230, -4, -162, -16);
+            ctx.bezierCurveTo(-150, -102, -32, -124, 24, -62);
+            ctx.bezierCurveTo(88, -100, 178, -58, 172, 6);
+            ctx.bezierCurveTo(228, 14, 224, 86, 165, 86);
+            ctx.closePath();
+            ctx.fillStyle = '#091525'; ctx.fill();
+            ctx.strokeStyle = accent; ctx.lineWidth = 4.5; ctx.stroke();
+            text((s4[0] || 'TU NUBE PROPIA').toUpperCase(), 0, 12, 34, 340, white);
+            text((subs[0] || 'CONTROL TOTAL').toUpperCase(), 0, 52, 22, 300, accent);
+        });
+        // Two switch/toggle cards below
+        const cards = [
+            { x: 245, p: p1, title: s4[1] || 'ACTUALIZAR', on: p1 > 0.55, tag: badges[1] || 'TÚ' },
+            { x: 655, p: p2, title: s4[2] || 'CONTROLAR', on: p2 > 0.55, tag: badges[2] || 'TÚ' },
+        ];
+        cards.forEach(c => {
+            layer(c.x, 560 + 22 * (1 - c.p), c.p, 0.95 + 0.05 * c.p, () => {
+                box(-186, -92, 372, 184, 26, '#0b1526', accent + 'cc', 3.2);
+                text(c.title.toUpperCase(), 0, -34, 30, 320, white);
+                // Animated toggle track + knob
+                box(-96, 8, 192, 66, 33, accent + '1c', accent, 3);
+                const knobX = c.on ? 58 : -58;
+                ctx.beginPath(); ctx.arc(knobX, 41, 24, 0, tau);
+                ctx.fillStyle = accent; ctx.fill();
+                text(c.tag.slice(0, 4).toUpperCase(), knobX, 42, 16, 42, '#050c15');
+            });
+        });
+    }
+
+    // 9) saas_hub_fanout: Central glowing hub orb fanning out to 3 module cards with checkmarks (ref: Dokploy v1_06)
+    function saasHubFanout() {
+        const p0 = enter[0];
+        const mods = [
+            { x: 185, title: s4[1] || 'Calendarios', col: '#38bdf8', p: enter4[1] },
+            { x: 450, title: s4[2] || 'Estadísticas', col: accent, p: enter4[2] },
+            { x: 715, title: s4[3] || 'Sistemas', col: '#a855f7', p: enter4[3] },
+        ];
+        // Fanout lines
+        mods.forEach(m => {
+            stroke([[450, 225], [m.x, 420]], m.p > 0.3 ? m.col + 'aa' : '#25354a', 3);
+            if (m.p > 0.3) {
+                const tp = (phase * 0.9) % 1;
+                dot(450 + (m.x - 450) * tp, 225 + (420 - 225) * tp, 7, white);
+            }
+        });
+        // Central glowing orb
+        layer(450, 175, p0, 0.9 + 0.1 * p0, () => {
+            arc(0, 0, 118, accent + '33', 2);
+            ctx.save(); ctx.setLineDash([10, 8]); ctx.rotate(phase * 0.6);
+            arc(0, 0, 98, accent, 3.5); ctx.restore();
+            const g = ctx.createRadialGradient(-20, -25, 10, 0, 0, 82);
+            g.addColorStop(0, accent);
+            g.addColorStop(1, '#112a1c');
+            ctx.beginPath(); ctx.arc(0, 0, 78, 0, tau);
+            ctx.fillStyle = g; ctx.fill();
+            ctx.strokeStyle = white; ctx.lineWidth = 3; ctx.stroke();
+            text((s4[0] || currentConfig?.brandName || 'HUB').slice(0, 8).toUpperCase(), 0, 2, 28, 130, '#04120c');
+        });
+        // 3 fanned cards
+        mods.forEach((m, i) => {
+            const lit = m.p > 0.35;
+            layer(m.x, 515 + 22 * (1 - m.p), lit ? 1 : 0.32, lit ? 1 : 0.94, () => {
+                box(-118, -108, 236, 216, 26, lit ? '#0b182c' : '#08111f', lit ? m.col : '#1e2c42', lit ? 3.5 : 2);
+                if (lit) {
+                    arc(78, -68, 20, '#22d399', 3);
+                    stroke([[69, -68], [75, -62], [88, -75]], '#22d399', 4);
+                }
+                // Mini icon box
+                box(-38, -66, 76, 66, 16, m.col + '20', lit ? m.col : '#334155', 3);
+                dot(-14, -33, 6, lit ? m.col : '#475569');
+                dot(14, -33, 6, lit ? white : '#475569');
+                text(m.title, 0, 52, 28, 204, lit ? white : '#64748b');
+            });
+        });
+        layer(450, 710, enter[1], 1, () => {
+            pill(0, 0, 580, 68, '#091824', accent + '99', (scene.footerText || 'INSTALADO EN SEGUNDOS').toUpperCase(), accent, 25);
+        });
+    }
+
+    // 10) saas_cta_clean: Ultra-clean Apple/SaaS conversion card with bookmark/bolt icon
+    function saasCtaClean() {
+        const p0 = enter[0], p1 = enter[1];
+        layer(450, 340 + 24 * (1 - p0), p0, 0.94 + 0.06 * p0, () => {
+            box(-396, -104, 792, 208, 30, '#0c182c', accent, 3.5);
+            ctx.save(); ctx.translate(-305, 0);
+            ctx.beginPath();
+            ctx.moveTo(-26, -42); ctx.lineTo(26, -42); ctx.lineTo(26, 42);
+            ctx.lineTo(0, 20); ctx.lineTo(-26, 42); ctx.closePath();
+            ctx.strokeStyle = accent; ctx.lineWidth = 4.5; ctx.stroke();
+            ctx.restore();
+            text(s4[0] || 'Guarda este video', -230, -20, 44, 580, white, 'left');
+            text(s4[1] || subs[0] || 'Para consultarlo a futuro', -230, 34, 27, 580, '#94a3b8', 'left');
+        });
+        if (s4[2] || scene.footerText) {
+            layer(450, 530 + 20 * (1 - p1), p1, 1, () => {
+                pill(0, 0, 540, 68, '#0c2d27', '#22d399', (s4[2] || scene.footerText).toUpperCase(), '#34d399', 26);
+            });
+        }
+    }
+
+    // Draw subtle 3D perspective floor grid + floating particles in saas_pro mode!
+    if (typeof currentConfig !== 'undefined' && currentConfig?.motionStyle === 'saas_pro') {
+        ctx.save();
+        const horizonY = 585;
+        ctx.strokeStyle = accent + '1a';
+        ctx.lineWidth = 1.5;
+        for (let i = -8; i <= 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(450 + i * 52, horizonY);
+            ctx.lineTo(450 + i * 190, 820);
+            ctx.stroke();
+        }
+        for (let r = 1; r <= 6; r++) {
+            const t = (r / 6) ** 1.7;
+            const y = horizonY + t * (820 - horizonY);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(900, y);
+            ctx.stroke();
+        }
+        for (let k = 0; k < 14; k++) {
+            const px = ((k * 173 + phase * (10 + (k % 4) * 5)) % 880) + 10;
+            const py = ((k * 97 + Math.sin(phase + k) * 28) % 760) + 30;
+            dot(px, py, 2 + (k % 3), (k % 2 ? '#ffffff' : accent) + '44');
+        }
+        ctx.restore();
+    }
+
     const push=1+.023*clamp(time/duration);
     layer(450,410,1,push,()=>{
         ctx.translate(-450,-410);
-        ({editorial_metric:metric,editorial_steps:steps,editorial_flow:flow,cinematic_chat:chat,editorial_end:end})[scene.graphicType]();
+        const renderers = {
+            editorial_metric: metric,
+            editorial_steps: steps,
+            editorial_flow: flow,
+            cinematic_chat: chat,
+            editorial_end: end,
+            saas_hero_factory: saasHeroFactory,
+            saas_compare: saasCompare,
+            saas_grid_2x2: saasGrid2x2,
+            saas_alert_clones: saasAlertClones,
+            saas_stack_badges: saasStackBadges,
+            saas_radial_kpi: saasRadialKpi,
+            saas_funnel_merge: saasFunnelMerge,
+            saas_cloud_toggles: saasCloudToggles,
+            saas_hub_fanout: saasHubFanout,
+            saas_cta_clean: saasCtaClean,
+        };
+        (renderers[scene.graphicType] || saasHeroFactory)();
     });
     ctx.restore();
 }

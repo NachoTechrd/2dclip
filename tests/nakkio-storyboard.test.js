@@ -19,6 +19,8 @@ Module._load = function patchedLoad(request, parent, isMain) {
 const storyboardHandler = require('../api/nakkio-storyboard');
 const webDirector = require('../api/azure-ai');
 const azureImage = require('../api/azure-image');
+const speech = require('../api/azure-tts');
+const {resolveAIConfig} = require('../lib/ai-provider');
 
 function makeResCapture() {
   let statusCode = 0;
@@ -36,6 +38,81 @@ function makeResCapture() {
   };
   return { res, getStatus: () => statusCode, getBody: () => jsonBody };
 }
+
+test('las preferencias antiguas no sustituyen una pareja válida del servidor', () => {
+  const env = {AZURE_OPENAI_ENDPOINT:' "https://main.openai.azure.com/openai/v1/" ', AZURE_OPENAI_API_KEY:'server'};
+  const profile = {azureOpenaiEndpoint:'https://personal.openai.azure.com',azureOpenaiApiKey:'personal'};
+  for (const azureEndpoint of ['incompleto', 'https://', 'https://otro.example', 'https://invalido .openai.azure.com']) {
+    const config = resolveAIConfig({azureEndpoint,azureApiKey:'otro'}, {}, env);
+    assert.equal(config.endpoint,'https://main.openai.azure.com/openai/v1/');
+    assert.equal(config.apiKey,'server');
+  }
+  assert.equal(resolveAIConfig({useServerAI:true},profile,env).apiKey,'server');
+  assert.equal(resolveAIConfig({useServerAI:false,azureEndpoint:'https://'},profile,env).configured,false);
+  assert.equal(resolveAIConfig({},profile,env).apiKey,'personal');
+  assert.equal(resolveAIConfig({azureEndpoint:'https://personal.openai.azure.com'}, {}, env).endpoint, 'https://main.openai.azure.com/openai/v1/');
+  assert.equal(resolveAIConfig({}, {}, {...env,AZURE_OPENAI_ENDPOINT:'https://'}).configured,false);
+  assert.equal(resolveAIConfig({}, {}, {...env,NAKKIO_AI_PROVIDER:'gateway'}).configured,false);
+});
+
+test('una API local recibe el guion de ambos editores, la imagen y la voz sin credenciales Azure', async () => {
+  const original = process.env;
+  const calls = [];
+  const server = require('node:http').createServer(async (req,res) => {
+    const chunks = [];
+    for await (const part of req) chunks.push(part);
+    const body = JSON.parse(Buffer.concat(chunks).toString());
+    calls.push({url:req.url, headers:req.headers, body});
+    if (body.model === 'offline') {
+      res.writeHead(503);
+      return res.end('sensitive error');
+    }
+    if (req.url === '/v1/audio/speech') {
+      res.setHeader('content-type','audio/mpeg');
+      return res.end(Buffer.alloc(200));
+    }
+    res.setHeader('content-type','application/json');
+    if (req.url === '/v1/images/generations') return res.end(JSON.stringify({data:[{url:'https://cdn.example.com/theme.webp'}]}));
+    const content = JSON.stringify({scenes:[{script:'Primer paso',card1:'Inicio'},{script:'Segundo paso',card1:'Final'}]});
+    res.end(JSON.stringify({choices:[{message:{content}}]}));
+  });
+  await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  try {
+    process.env = {...original, VERCEL:'', NAK_2DCLIP_SECRET:'', NAKKIO_AI_PROVIDER:'gateway',
+      NAKKIO_AI_BASE_URL:'http://127.0.0.1:'+server.address().port+'/v1/', NAKKIO_AI_API_KEY:'gateway-test',
+      NAKKIO_AI_CHAT_MODEL:'local', NAKKIO_AI_IMAGE_MODEL:'image', NAKKIO_AI_TTS_MODEL:'speech',
+      AZURE_OPENAI_API_KEY:'azure-test', AZURE_SPEECH_REGION:'eastus', AZURE_SPEECH_KEY:'speech-test'};
+    async function send(handler,body,method='POST',expected=200) {
+      const cap = makeResCapture();
+      await handler({method,headers:{},body},cap.res);
+      assert.equal(cap.getStatus(), expected);
+      assert.doesNotMatch(JSON.stringify(cap.getBody()), /gateway-test|127\.0\.0\.1|sensitive error/);
+      return cap.getBody();
+    }
+    assert.equal((await send(webDirector,{},'GET')).provider,'gateway');
+    for (const handler of [webDirector,storyboardHandler]) {
+      const out = await send(handler,{action:'director',topic:'Prueba',motionStyle:'editorial',azureApiKey:'other'});
+      assert.equal(out.config.scenes.length,2);
+      assert.equal(out.provider,'gateway');
+    }
+    assert.equal((await send(azureImage,{prompt:'Bosque',style:'editorial'})).url,'https://cdn.example.com/theme.webp');
+    assert.equal((await send(speech,{text:'Hola',uploadToCdn:false})).provider,'gateway');
+    assert.deepEqual(calls.map(c=>c.url),['/v1/chat/completions','/v1/chat/completions','/v1/images/generations','/v1/audio/speech']);
+    assert.deepEqual(calls.map(c=>c.body.model),['local','local','image','speech']);
+    for (const call of calls) {
+      assert.equal(call.headers.authorization,'Bearer gateway-test');
+      assert.equal(call.headers['api-key'],undefined);
+      assert.doesNotMatch(JSON.stringify(call.body), /azure-test|speech-test/);
+    }
+    process.env.NAKKIO_AI_IMAGE_MODEL='offline';
+    await send(azureImage,{prompt:'Bosque'},'POST',502);
+    assert.equal(calls.length,5);
+  } finally {
+    process.env = original;
+    server.closeAllConnections();
+    server.close();
+  }
+});
 
 test('Crear con IA y Nakkio usan el mismo director, modelo y fondo de proyecto', async () => {
   const original = global.fetch;
