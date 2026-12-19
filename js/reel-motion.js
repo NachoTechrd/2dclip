@@ -4,7 +4,7 @@ const ReelMotion = (() => {
     const saasTypes = [
         'saas_hero_factory', 'saas_compare', 'saas_grid_2x2', 'saas_alert_clones',
         'saas_stack_badges', 'saas_radial_kpi', 'saas_funnel_merge', 'saas_cloud_toggles',
-        'saas_hub_fanout', 'saas_cta_clean'
+        'saas_hub_fanout', 'saas_price_drop', 'saas_chat_demo', 'saas_cta_clean'
     ];
     const types = [...editorialTypes, ...saasTypes];
     const brief = `Estilo editorial animado. Devuelve solo JSON con title, brand, domain y 5 scenes.

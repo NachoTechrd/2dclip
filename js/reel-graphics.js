@@ -738,6 +738,106 @@ function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
         }
     }
 
+    // 11) saas_price_drop: High-converting crossed-out price slamming into glowing new offer pill
+    function saasPriceDrop() {
+        const p0 = enter[0], p1 = enter[1], p2 = enter[2];
+        const oldPrice = s4[0] || '$2,500';
+        const oldLabel = subs[0] || 'AGENCIA TRADICIONAL';
+        const newPrice = s4[1] || '$1';
+        const newLabel = subs[1] || 'PRIMER MES CON IA';
+        const ctaFoot = scene.footerText || s4[2] || 'ACTIVA TU PRUEBA HOY';
+        // Top crossed-out old price card
+        layer(450, 195 + 24 * (1 - p0), p0, 0.94 + 0.06 * p0, () => {
+            panel(740, 154, false);
+            text(oldLabel.toUpperCase(), 0, -40, 22, 660, '#94a3b8');
+            text(oldPrice, 0, 18, 66, 620, '#cbd5e1');
+            // Animated diagonal red strikethrough slashing across old price
+            const sp = ease((time - 280) / 360);
+            if (sp > 0) {
+                stroke([[-210, 40], [-210 + 420 * sp, 40 - 48 * sp]], '#f43f5e', 9);
+            }
+        });
+        // Downward energy arrow
+        link(450, 276, 450, 344, 1);
+        // Giant glowing new price hero card
+        layer(450, 468, p1, 0.78 + 0.22 * p1, () => {
+            // Rotating spark halo
+            for (let k = 0; k < 10; k++) {
+                const a = phase * 0.75 + (k * tau) / 10;
+                const r1 = 175 + Math.sin(phase * 3 + k) * 10;
+                const r2 = r1 + 18;
+                stroke([[Math.cos(a) * r1 * 1.6, Math.sin(a) * r1 * 0.56], [Math.cos(a) * r2 * 1.6, Math.sin(a) * r2 * 0.56]], accent + '55', 3);
+            }
+            ctx.save();
+            ctx.shadowColor = accent + '88';
+            ctx.shadowBlur = 42;
+            box(-390, -112, 780, 224, 34, '#081b28', accent, 4);
+            ctx.restore();
+            pill(0, -112, 260, 46, accent, accent, badges[1] || 'OFERTA REAL', '#04121d', 20);
+            text(newPrice, 0, -4, 108, 680, white);
+            text(newLabel.toUpperCase(), 0, 70, 25, 680, accent);
+        });
+        layer(450, 686 + 18 * (1 - p2), Math.max(0.25, p2), 1, () => {
+            pill(0, 0, 600, 70, '#0c2d27', '#22d399', ctaFoot.toUpperCase(), '#6ee7b7', 26);
+        });
+    }
+
+    // 12) saas_chat_demo: Live animated WhatsApp/AI conversation with typing dots + ✓✓ + speed badge
+    function saasChatDemo() {
+        const p0 = enter[0], p1 = enter[1], p2 = enter[2];
+        const userMsg = s4[0] || '¿Tienes disponibilidad hoy?';
+        const botMsg = s4[1] || '¡Sí! Te agendo en 1 click';
+        const resultLabel = s4[2] || subs[1] || 'Respuesta en 3 seg · 24/7';
+        const foot = scene.footerText || 'CIERRE AUTOMÁTICO WHATSAPP';
+        // Phone chat container frame
+        layer(450, 398, 1, 1, () => {
+            box(-408, -280, 816, 560, 34, '#081321eb', '#2a4665', 2.5);
+            // Header bar
+            box(-408, -280, 816, 76, 34, '#0c1f33', null, 0);
+            dot(-352, -242, 22, accent + '33');
+            dot(-352, -242, 10, accent);
+            text(scene.chapterLabel || 'ASISTENTE IA', -312, -248, 25, 420, white, 'left');
+            text('en línea • responde al instante', -312, -222, 18, 420, '#34d399', 'left');
+            pill(288, -242, 168, 38, '#0b3329', '#22d399', 'IA ACTIVA', '#6ee7b7', 17);
+        });
+        // Incoming customer bubble (left)
+        layer(328 - 44 * (1 - p0), 255, p0, 0.94 + 0.06 * p0, () => {
+            box(-255, -52, 510, 104, 24, '#18283f', '#385272', 2);
+            text('Cliente', -222, -24, 18, 440, '#94a3b8', 'left');
+            text(userMsg, -222, 16, 28, 450, white, 'left');
+        });
+        // Typing indicator briefly before bot reply pops
+        const typingAlpha = p0 > 0.7 && p1 < 0.35 ? 1 - p1 * 2.5 : 0;
+        if (typingAlpha > 0.02) {
+            layer(610, 388, typingAlpha, 1, () => {
+                box(-95, -34, 190, 68, 34, '#0b323d', accent, 2.5);
+                for (let k = 0; k < 3; k++) {
+                    dot(-34 + k * 34, Math.sin(phase * 9 - k * 0.9) * 8, 9, accent);
+                }
+            });
+        }
+        // Outgoing AI instant reply bubble (right) with ✓✓
+        layer(548 + 48 * (1 - p1), 418, p1, 0.9 + 0.1 * p1, () => {
+            ctx.save();
+            ctx.shadowColor = accent + '44';
+            ctx.shadowBlur = 24;
+            box(-280, -64, 560, 128, 26, '#093132', '#22d399', 3);
+            ctx.restore();
+            text('NAKKIO AI', -246, -32, 18, 440, '#6ee7b7', 'left');
+            text(botMsg, -246, 12, 29, 490, white, 'left');
+            // Double checkmarks ✓✓
+            stroke([[222, 34], [231, 43], [248, 25]], '#38bdf8', 3.5);
+            stroke([[236, 34], [245, 43], [262, 25]], '#38bdf8', 3.5);
+        });
+        // Instant result chip inside bottom of phone
+        layer(450, 588 + 16 * (1 - p2), Math.max(0.2, p2), 0.95 + 0.05 * p2, () => {
+            pill(0, 0, 590, 64, '#0c2335', accent + 'aa', resultLabel.toUpperCase(), accent, 24);
+        });
+        layer(450, 738, Math.max(0.35, p1), 1, () => {
+            pill(0, 0, 560, 58, '#091824', '#334155', foot.toUpperCase(), '#cbd5e1', 21);
+        });
+    }
+
     // Dynamic AI-choreographed ambient stage layer (aurora, scrolling 3D grid, bokeh, radar pulse, laser horizon)
     const isSaas = typeof currentConfig !== 'undefined' && currentConfig?.motionStyle === 'saas_pro';
     if (isSaas || scene.ambientFx) {
@@ -863,6 +963,8 @@ function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
             saas_funnel_merge: saasFunnelMerge,
             saas_cloud_toggles: saasCloudToggles,
             saas_hub_fanout: saasHubFanout,
+            saas_price_drop: saasPriceDrop,
+            saas_chat_demo: saasChatDemo,
             saas_cta_clean: saasCtaClean,
         };
         (renderers[scene.graphicType] || saasHeroFactory)();

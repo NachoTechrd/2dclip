@@ -413,9 +413,12 @@
     background: radial-gradient(circle, #9dc8ff26 1px, transparent 1.5px) center / 6.5cqw 6.5cqw;
 }
 #video-stage[data-reel][data-saas-pro] .reel-theme {
-    opacity: .50;
-    filter: saturate(1.04) brightness(.78) contrast(1.1);
-    mask-image: radial-gradient(ellipse 96% 84% at 50% 48%, #000e 22%, #0009 68%, #0003 100%);
+    inset: -10%;
+    width: 120%;
+    height: 120%;
+    opacity: .52;
+    filter: saturate(1.06) brightness(.80) contrast(1.08);
+    mask-image: linear-gradient(180deg, #000c 0%, #000f 22%, #000f 74%, #0009 100%);
 }
 #video-stage[data-reel][data-saas-pro] :is(.stage-brand-line, .stage-footer, #scene-progress-bars) {
     display: none !important;
