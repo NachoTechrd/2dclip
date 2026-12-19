@@ -17,8 +17,16 @@ Máximo 24 caracteres por tarjeta. No inventes precios, cifras, garantías ni da
 Usa palabras literales del guion al inicio de card2 y card3 para sincronizar sus entradas. Opcional beatFractions: dos fracciones crecientes entre 0.15 y 0.75 según la locución.
 Incluye un único themePrompt en la raíz del JSON: describe en inglés un entorno real del tema en 12-28 palabras, luz y profundidad, sin texto ni logos y con el centro despejado. SFX discretos: sfx, sfxBeat2 y sfxBeat3, elige "none", "FXS/pop.mp3" o "FXS/paper swipe.mp3".`;
 
+    const ANIM_STYLES = ['spring_pop', 'slide_glide', 'orbit_float', 'focus_zoom', 'cascade_wave'];
+    const AMBIENT_FX = ['aurora_grid', 'cyber_pulse', 'bokeh_drift', 'laser_horizon', 'minimal_glow'];
+    const CAMERA_DRIFTS = ['dolly_in', 'dolly_out', 'pan_left', 'pan_right', 'float_orbit'];
     const clamp = x => Math.max(0, Math.min(1, x));
     const ease = x => 1 - (1 - clamp(x)) ** 4;
+    const easeBack = x => {
+        const t = clamp(x);
+        const c1 = 1.70158, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
     const clean = text => String(text || '').trim();
     const tokens = text => clean(text).split(/\s+/).filter(Boolean);
     const isSaasPro = cfg => cfg?.motionStyle === 'saas_pro';
@@ -63,13 +71,22 @@ Incluye un único themePrompt en la raíz del JSON: describe en inglés un entor
             scene.card1 = clean(scene.card1 || scene.bannerHighlight || scene.bannerTop || scene.script);
             scene.card2 = clean(scene.card2 || (final && (config.ctaText || scene.bannerHighlight)) || '');
             scene.card3 = clean(scene.card3);
-            // Preserve customBgUrl & customBgPrompt in saas_pro; keep editorial's legacy single-theme contract intact
+            // Preserve customBgUrl & customBgPrompt + AI-choreographed motion ingredients in saas_pro
             const keepBgUrl = saas ? clean(scene.customBgUrl) : '';
             const keepBgPrompt = saas ? clean(scene.customBgPrompt || scene.visualPrompt) : '';
+            const animStyle = ANIM_STYLES.includes(scene.animStyle) ? scene.animStyle : ANIM_STYLES[i % ANIM_STYLES.length];
+            const ambientFx = AMBIENT_FX.includes(scene.ambientFx) ? scene.ambientFx : AMBIENT_FX[i % AMBIENT_FX.length];
+            const cameraDrift = CAMERA_DRIFTS.includes(scene.cameraDrift) ? scene.cameraDrift : CAMERA_DRIFTS[i % CAMERA_DRIFTS.length];
+            const energyRaw = Number(scene.energy);
+            const energy = Number.isFinite(energyRaw) ? Math.max(0.6, Math.min(1.35, energyRaw)) : 1.0;
             Object.assign(scene, {
                 visualDecision: keepBgUrl || keepBgPrompt ? 'custom_bg' : 'svg_25d',
                 customBgPrompt: keepBgPrompt,
                 customBgUrl: keepBgUrl,
+                animStyle,
+                ambientFx,
+                cameraDrift,
+                energy,
                 imagePrompt: '', clipUrl: '', overlayImg1: '', overlayImg2: '',
                 reactionEmoji: '', stampText: '', timerBadge: '', bottomRibbon: ''
             });
@@ -115,6 +132,6 @@ Incluye un único themePrompt en la raíz del JSON: describe en inglés un entor
             && !scene.overlayImg1 && !scene.overlayImg2 && !scene.jailBars && !scene.stampText;
     }
     const pan = (index, progress, count) => 42 + 16 * clamp((index + clamp(progress)) / Math.max(1, count));
-    return { brief, prepare, wordStarts, beats, supports, chunks, ease, clamp, pan, isSaasPro, isReelStyle, types, saasTypes };
+    return { brief, prepare, wordStarts, beats, supports, chunks, ease, easeBack, clamp, pan, isSaasPro, isReelStyle, types, saasTypes, ANIM_STYLES, AMBIENT_FX, CAMERA_DRIFTS };
 })();
 if (typeof module !== 'undefined') module.exports = ReelMotion;

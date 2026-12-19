@@ -25,13 +25,19 @@ function reelIcon(label) {
 function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
     const ctx = canvas.getContext('2d');
     const { ease, clamp } = ReelMotion;
+    const easeBack = ReelMotion.easeBack || (x => { const t = clamp(x), c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); });
+    const animStyle = scene.animStyle || 'spring_pop';
+    const ambientFx = scene.ambientFx || 'aurora_grid';
+    const cameraDrift = scene.cameraDrift || 'dolly_in';
+    const energy = Number.isFinite(Number(scene.energy)) ? Math.max(0.6, Math.min(1.35, Number(scene.energy))) : 1.0;
     const tau = Math.PI * 2;
     const white = '#f6faff', muted = '#adc3dd';
     const labels = [scene.card1, scene.card2, scene.card3].map(v => String(v || '').trim());
     const age = fractions.map(f => time - f * duration);
-    const enter = age.map((ms,i) => ease((ms + (i ? 0 : 150)) / 500));
+    const entEase = animStyle === 'spring_pop' ? easeBack : ease;
+    const enter = age.map((ms,i) => entEase((ms + (i ? 0 : 160)) / (animStyle === 'slide_glide' ? 540 : 470)));
     const active = labels.findLastIndex((label,i) => label && age[i] >= 0);
-    const phase = time / 1000;
+    const phase = (time / 1000) * energy;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();
     ctx.scale(canvas.width / 900, canvas.height / 820);
@@ -95,10 +101,32 @@ function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
     }
     function panel(w,h,bright) {
         const g=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
-        g.addColorStop(0,bright ? '#183453' : '#13243c');
-        g.addColorStop(1,'#081327');
-        box(-w/2,-h/2,w,h,32,g,bright ? accent : '#36506d',bright ? 3 : 2);
-        box(-w/2+10,-h/2+9,w-20,h-18,24,null,'#ffffff0b');
+        g.addColorStop(0,bright ? '#1a3b5f' : '#12243d');
+        g.addColorStop(1,'#071224');
+        ctx.save();
+        if (bright) {
+            ctx.shadowColor = accent + '55';
+            ctx.shadowBlur = 28;
+        }
+        box(-w/2,-h/2,w,h,32,g,bright ? accent : '#3a597c',bright ? 3.2 : 2);
+        ctx.restore();
+        box(-w/2+10,-h/2+9,w-20,h-18,24,null,'#ffffff12');
+        // Animated specular glass sheen sweeping diagonally across panels
+        const sweep = ((phase * 0.42 + (bright ? 0.15 : 0.6)) % 1.9) - 0.45;
+        if (sweep > -0.3 && sweep < 1.3) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(-w/2, -h/2, w, h, 32);
+            ctx.clip();
+            const sx = -w/2 + sweep * (w + 180) - 90;
+            const sg = ctx.createLinearGradient(sx, -h/2, sx + 140, h/2);
+            sg.addColorStop(0, 'rgba(255,255,255,0)');
+            sg.addColorStop(0.5, bright ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(sx - 40, -h/2, 220, h);
+            ctx.restore();
+        }
     }
     function orbit(r) {
         arc(0,0,r,accent+'36',2);
@@ -710,37 +738,116 @@ function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
         }
     }
 
-    // Draw subtle 3D perspective floor grid + floating particles in saas_pro mode!
-    if (typeof currentConfig !== 'undefined' && currentConfig?.motionStyle === 'saas_pro') {
+    // Dynamic AI-choreographed ambient stage layer (aurora, scrolling 3D grid, bokeh, radar pulse, laser horizon)
+    const isSaas = typeof currentConfig !== 'undefined' && currentConfig?.motionStyle === 'saas_pro';
+    if (isSaas || scene.ambientFx) {
         ctx.save();
-        const horizonY = 585;
-        ctx.strokeStyle = accent + '1a';
-        ctx.lineWidth = 1.5;
-        for (let i = -8; i <= 8; i++) {
-            ctx.beginPath();
-            ctx.moveTo(450 + i * 52, horizonY);
-            ctx.lineTo(450 + i * 190, 820);
-            ctx.stroke();
+        // 1. Drifting bi-tone ambient aurora glow (always subtle, never blocks readability)
+        const ax = 450 + Math.sin(phase * 0.85) * 140;
+        const ay = 340 + Math.cos(phase * 0.65) * 90;
+        const ag = ctx.createRadialGradient(ax, ay, 20, ax, ay, 420);
+        ag.addColorStop(0, accent + '2e');
+        ag.addColorStop(0.55, accent + '0d');
+        ag.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ag;
+        ctx.fillRect(0, 0, 900, 820);
+
+        if (ambientFx === 'cyber_pulse') {
+            for (let k = 0; k < 3; k++) {
+                const rp = (phase * 0.45 + k / 3) % 1;
+                arc(450, 405, 90 + rp * 340, accent + Math.round((1 - rp) * 62).toString(16).padStart(2, '0'), 2.5);
+            }
+        } else if (ambientFx === 'bokeh_drift') {
+            for (let k = 0; k < 8; k++) {
+                const bx = ((k * 147 + phase * (18 + (k % 3) * 8)) % 980) - 40;
+                const by = 110 + ((k * 103 + Math.sin(phase * 0.9 + k) * 42) % 620);
+                const br = 22 + (k % 4) * 18;
+                const bg = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+                bg.addColorStop(0, (k % 2 ? '#ffffff' : accent) + '24');
+                bg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = bg;
+                ctx.beginPath(); ctx.arc(bx, by, br, 0, tau); ctx.fill();
+            }
+        } else if (ambientFx === 'laser_horizon') {
+            const hy = 575;
+            const beam = ctx.createLinearGradient(0, hy - 3, 900, hy + 3);
+            beam.addColorStop(0, 'rgba(0,0,0,0)');
+            beam.addColorStop(0.5, accent + 'cc');
+            beam.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = beam;
+            ctx.fillRect(0, hy - 2, 900, 4);
+            // Traveling horizontal scanline pulse
+            const sy = 140 + ((phase * 145) % 440);
+            ctx.fillStyle = accent + '1f';
+            ctx.fillRect(0, sy, 900, 2);
         }
-        for (let r = 1; r <= 6; r++) {
-            const t = (r / 6) ** 1.7;
-            const y = horizonY + t * (820 - horizonY);
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(900, y);
-            ctx.stroke();
+
+        // Animated scrolling 3D perspective floor grid (for aurora_grid & laser_horizon)
+        if (isSaas && (ambientFx === 'aurora_grid' || ambientFx === 'laser_horizon')) {
+            const horizonY = 582;
+            ctx.strokeStyle = accent + '26';
+            ctx.lineWidth = 1.6;
+            for (let i = -8; i <= 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(450 + i * 50, horizonY);
+                ctx.lineTo(450 + i * 195, 820);
+                ctx.stroke();
+            }
+            const scroll = (phase * 0.55) % 1;
+            for (let r = 0; r < 7; r++) {
+                const raw = (r + scroll) / 7;
+                const t = raw ** 1.85;
+                const y = horizonY + t * (820 - horizonY);
+                ctx.strokeStyle = accent + Math.round(14 + raw * 38).toString(16).padStart(2, '0');
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(900, y);
+                ctx.stroke();
+            }
         }
-        for (let k = 0; k < 14; k++) {
-            const px = ((k * 173 + phase * (10 + (k % 4) * 5)) % 880) + 10;
-            const py = ((k * 97 + Math.sin(phase + k) * 28) % 760) + 30;
-            dot(px, py, 2 + (k % 3), (k % 2 ? '#ffffff' : accent) + '44');
+
+        // Kinetic foreground floating dust / sparks
+        const pCount = ambientFx === 'minimal_glow' ? 10 : 22;
+        for (let k = 0; k < pCount; k++) {
+            const px = ((k * 173 + phase * (16 + (k % 5) * 9)) % 890) + 5;
+            const py = ((k * 97 + Math.sin(phase * 1.4 + k) * 34 - phase * (k % 3) * 14) % 780 + 780) % 780 + 20;
+            const pr = 1.8 + (k % 3) * 1.4;
+            dot(px, py, pr, (k % 3 === 0 ? '#ffffff' : accent) + (k % 2 ? '5e' : '3d'));
         }
         ctx.restore();
     }
 
-    const push=1+.023*clamp(time/duration);
-    layer(450,410,1,push,()=>{
-        ctx.translate(-450,-410);
+    // AI-driven dynamic camera choreography (no more flat frozen canvas!)
+    const prog = clamp(time / Math.max(1, duration));
+    let push = 1 + 0.055 * ease(prog);
+    let camX = 0, camY = 0, camRot = 0;
+    if (cameraDrift === 'dolly_out') {
+        push = 1.07 - 0.07 * ease(prog);
+    } else if (cameraDrift === 'pan_left') {
+        push = 1.045;
+        camX = (0.5 - prog) * 26 * energy;
+    } else if (cameraDrift === 'pan_right') {
+        push = 1.045;
+        camX = (prog - 0.5) * 26 * energy;
+    } else if (cameraDrift === 'float_orbit') {
+        push = 1.035 + 0.02 * Math.sin(phase * 1.2);
+        camX = Math.sin(phase * 0.9) * 14 * energy;
+        camY = Math.cos(phase * 0.75) * 10 * energy;
+        camRot = Math.sin(phase * 0.65) * 0.011 * energy;
+    }
+    if (animStyle === 'orbit_float') {
+        camY += Math.sin(phase * 2.1) * 8 * energy;
+    } else if (animStyle === 'slide_glide') {
+        camX += (1 - ease(time / 480)) * 55;
+    } else if (animStyle === 'focus_zoom') {
+        push *= 0.92 + 0.08 * easeBack(time / 560);
+    }
+    ctx.save();
+    ctx.translate(450 + camX, 410 + camY);
+    if (camRot) ctx.rotate(camRot);
+    ctx.scale(push, push);
+    ctx.translate(-450, -410);
+    {
         const renderers = {
             editorial_metric: metric,
             editorial_steps: steps,
@@ -759,6 +866,7 @@ function drawReelGraphic(canvas, scene, time, duration, fractions, accent) {
             saas_cta_clean: saasCtaClean,
         };
         (renderers[scene.graphicType] || saasHeroFactory)();
-    });
+    }
+    ctx.restore();
     ctx.restore();
 }

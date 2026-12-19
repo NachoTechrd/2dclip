@@ -347,15 +347,16 @@
 }
 #video-stage[data-reel] .reel-theme {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    inset: -4%;
+    width: 108%;
+    height: 108%;
     object-fit: cover;
     pointer-events: none;
-    opacity: .32;
-    filter: saturate(.8) brightness(.82);
-    transform: scale(var(--reel-zoom, 1.02));
-    mask-image: linear-gradient(transparent, #0009 24%, #000 47%, #000c 67%, transparent 95%);
+    opacity: .56;
+    filter: saturate(1.06) brightness(.86) contrast(1.06);
+    transform: translate3d(calc((var(--reel-x, 50%) - 50%) * -0.55%), calc((var(--reel-y, 50%) - 50%) * -0.35%), 0) scale(var(--reel-zoom, 1.06));
+    mask-image: linear-gradient(180deg, #000b 0%, #000f 24%, #000f 70%, #0009 100%);
+    will-change: transform;
 }
 #video-stage[data-reel][data-motion-style] .stage-top { top: 7%; }
 #video-stage[data-reel][data-motion-style] .stage-brand-line { border: 0; padding: 0; }
@@ -412,9 +413,9 @@
     background: radial-gradient(circle, #9dc8ff26 1px, transparent 1.5px) center / 6.5cqw 6.5cqw;
 }
 #video-stage[data-reel][data-saas-pro] .reel-theme {
-    opacity: .26;
-    filter: saturate(.75) brightness(.72) contrast(1.08);
-    mask-image: radial-gradient(ellipse 88% 72% at 50% 52%, #000c 15%, #0006 58%, transparent 95%);
+    opacity: .50;
+    filter: saturate(1.04) brightness(.78) contrast(1.1);
+    mask-image: radial-gradient(ellipse 96% 84% at 50% 48%, #000e 22%, #0009 68%, #0003 100%);
 }
 #video-stage[data-reel][data-saas-pro] :is(.stage-brand-line, .stage-footer, #scene-progress-bars) {
     display: none !important;
