@@ -347,14 +347,14 @@
 }
 #video-stage[data-reel] .reel-theme {
     position: absolute;
-    inset: -4%;
-    width: 108%;
-    height: 108%;
+    inset: -8%;
+    width: 116%;
+    height: 116%;
     object-fit: cover;
     pointer-events: none;
     opacity: .56;
     filter: saturate(1.06) brightness(.86) contrast(1.06);
-    transform: translate3d(calc((var(--reel-x, 50%) - 50%) * -0.55%), calc((var(--reel-y, 50%) - 50%) * -0.35%), 0) scale(var(--reel-zoom, 1.06));
+    transform: translate3d(calc((var(--reel-x, 50%) - 50%) * -0.45%), calc((var(--reel-y, 50%) - 50%) * -0.3%), 0) scale(var(--reel-zoom, 1.06));
     mask-image: linear-gradient(180deg, #000b 0%, #000f 24%, #000f 70%, #0009 100%);
     will-change: transform;
 }
