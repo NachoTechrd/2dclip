@@ -39,7 +39,8 @@ jobs:
         run: |
           npx playwright install chromium
           npx playwright install-deps chromium
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get update && sudo apt-get install -y ffmpeg python3-pip
+          pip3 install --break-system-packages --quiet edge-tts || pip3 install --quiet edge-tts
 
       - name: Guardar payload de renderizado
         id: write-payload

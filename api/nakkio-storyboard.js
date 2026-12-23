@@ -21,6 +21,8 @@ const MOTION_STYLES = [
   'editorial',
   'cinematic',
   'presenter',
+  'saas_pro',
+  'editorial_kinetic',
 ];
 
 const HIGHLIGHT_STYLES = [
@@ -159,8 +161,9 @@ function pickFormula({ requestedFormula, excludeFormulas = [] }) {
 }
 
 function pickMotionStyle({ requestedMotionStyle, excludeMotionStyles = [] }) {
-  if (requestedMotionStyle === 'auto' || (!requestedMotionStyle &&
-      !(Array.isArray(excludeMotionStyles) && excludeMotionStyles.includes('editorial')))) return 'editorial';
+  if (requestedMotionStyle && requestedMotionStyle !== 'auto' && MOTION_STYLES.includes(requestedMotionStyle)) {
+    return requestedMotionStyle;
+  }
   return pickFromPool(MOTION_STYLES, requestedMotionStyle, excludeMotionStyles);
 }
 
@@ -297,6 +300,50 @@ REGLAS EXTRA PARA MARCA REAL:
       "card2": "Sí, listo para envío",
       "card3": "Pedido confirmado",
       "stampText": ""
+    }`;
+  } else if (motionStyle === 'saas_pro') {
+    styleDirectiveBlock = `ESTILO SELECCIONADO: "saas_pro" (TARJETAS SAAS MODERNAS + TIPOGRAFÍA CINÉTICA + KARAOKE).
+- Usa layouts SaaS limpios de alto contraste (alterna sin repetir dos seguidos): "saas_hero_factory", "saas_compare", "saas_grid_2x2", "saas_alert_clones", "saas_stack_badges", "saas_radial_kpi", "saas_hub_fanout", "saas_price_drop", "saas_chat_demo".
+- Termina SIEMPRE con "saas_cta_clean" (card1=${brandName}, card2=${String(ctaText || 'Escríbenos hoy').slice(0, 32)}).
+- Opcionalmente incluye "customBgPrompt" en inglés (10-20 palabras, atmósfera limpia oscura/minimal sin texto) para escenas que se beneficien de fondo IA.
+- Usa "focusWord" con la palabra clave exacta del guion para el recuadro de énfasis.`;
+    sampleSceneJson = `{
+      "id": "hook",
+      "duration": 4200,
+      "environment": "env_saas_dark_slate",
+      "cameraMotion": "cam-drift-left",
+      "transition": "trans-crossfade",
+      "script": "Deja de perder tiempo haciendo todo a mano en tu negocio.",
+      "bannerTop": "NAKKIO AI",
+      "bannerHighlight": "Todo en automático",
+      "bottomRibbon": "",
+      "timerBadge": "",
+      "graphicType": "saas_hero_factory",
+      "overlayImg1": "",
+      "visualDecision": "svg_25d",
+      "customBgPrompt": "clean dark minimal tech studio backdrop with subtle cyan rim light, no text",
+      "sfx": "FXS/pop.mp3",
+      "sfxBeat2": "FXS/paper swipe.mp3",
+      "sfxBeat3": "none",
+      "headlineColor": "${customPrimary}",
+      "reactionEmoji": "",
+      "card1": "${brandName}",
+      "card2": "Automatización real",
+      "card3": "24/7 activo",
+      "stampText": ""
+    }`;
+  } else if (motionStyle === 'editorial_kinetic') {
+    styleDirectiveBlock = `ESTILO SELECCIONADO: "editorial_kinetic" (PROMPT-MOTION EDITORIAL 30s + SUBTÍTULOS ARRIBA + TIPOGRAFÍA CINÉTICA + SVG/3D).
+- Diseña 10 escenas cortas y dinámicas (3s c/u = 30s) usando: "hud_radar", "kinetic_type", "pill_cursor", "swiss_annotated", "metrics_counter", "code_terminal", "split_compare", "audio_wave", "timeline_steps", "phone_3d".
+- Subtítulos karaoke SIEMPRE en la zona segura superior (top: 108px) para no chocar con los botones de Reels/TikTok.
+- Cero ruido visual: alto contraste, tipografía editorial gigante, curvas spring y datos 100% reales.`;
+    sampleSceneJson = `{
+      "id": "hook",
+      "duration": 3000,
+      "type": "hud_radar",
+      "kicker": "${brandName} // 2026",
+      "label": "Innovación real",
+      "script": "Tu negocio merece mucho más que respuestas automáticas."
     }`;
   } else if (motionStyle === 'editorial') {
     styleDirectiveBlock = `ESTILO SELECCIONADO: "editorial". ${require('../js/reel-motion').brief}
@@ -595,7 +642,7 @@ async function directVideo(body, azConfig) {
     parsed.brand = parsed.brand || brandTag;
     parsed.domain = parsed.domain || cleanDomain;
     parsed.motionStyle = motionStyleUsed;
-    if (motionStyleUsed === 'editorial') require('../js/reel-motion').prepare(parsed, body.topic);
+    if (motionStyleUsed === 'editorial' || motionStyleUsed === 'saas_pro') require('../js/reel-motion').prepare(parsed, body.topic);
     parsed.highlightStyle = parsed.highlightStyle || highlightStyleUsed;
     parsed.aspectRatio = aspectRatio;
     if (body.brandColors && typeof body.brandColors === 'object') parsed.brandColors = body.brandColors;

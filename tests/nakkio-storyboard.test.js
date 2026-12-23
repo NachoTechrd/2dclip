@@ -177,13 +177,13 @@ test('GET /api/nakkio-storyboard expone formulas, motionStyles y highlightStyles
   assert.equal(cap.getStatus(), 200);
   const body = cap.getBody();
   assert.equal(body.success, true);
-  assert.deepEqual(body.motionStyles, ['classic', 'editorial', 'cinematic', 'presenter']);
+  assert.deepEqual(body.motionStyles, ['classic', 'editorial', 'cinematic', 'presenter', 'saas_pro', 'editorial_kinetic']);
   assert.ok(body.highlightStyles.includes('hl-mrbeast'));
   assert.ok(body.highlightStyles.includes('hl-clean-white'));
   assert.ok(body.formulas.includes('curiosidad_atom'));
 });
 
-test('Auto prioriza gráficos animados y conserva la selección aunque el modelo sugiera fondos', async () => {
+test('Auto rota entre los estilos unificados respetando excludeMotionStyles', async () => {
   const original = global.fetch;
   global.fetch = async () => ({ok:true,json:async()=>({
     choices:[{message:{content:JSON.stringify({
@@ -201,9 +201,9 @@ test('Auto prioriza gráficos animados y conserva la selección aunque el modelo
     }},cap.res);
     assert.equal(cap.getStatus(),200);
     const {motionStyleUsed,config}=cap.getBody();
-    assert.equal(motionStyleUsed,'editorial');
-    assert.equal(config.scenes[0].graphicType,'cinematic_chat');
-    assert.equal(config.scenes[0].visualDecision,'svg_25d');
+    assert.notEqual(motionStyleUsed,'editorial');
+    assert.ok(['classic','cinematic','presenter','saas_pro','editorial_kinetic'].includes(motionStyleUsed));
+    assert.equal(config.motionStyle,motionStyleUsed);
   } finally { global.fetch=original; }
 });
 
@@ -266,7 +266,7 @@ test('POST /api/nakkio-storyboard rota motionStyle/highlightStyle evitando exclu
         body: {
           brand: 'Mi Tienda',
           topic: 'Reparación',
-          excludeMotionStyles: ['classic', 'editorial', 'cinematic'],
+          excludeMotionStyles: ['classic', 'editorial', 'cinematic', 'saas_pro', 'editorial_kinetic'],
           excludeHighlightStyles: ['hl-pill', 'hl-glow', 'hl-purple-neon', 'hl-tiktok-green'],
           excludeFormulas: ['curiosidad_atom', 'dolor_solucion', 'antes_despues', 'demo_producto', 'oferta_flash'],
           azureConfig: {
@@ -293,4 +293,20 @@ test('POST /api/nakkio-storyboard rota motionStyle/highlightStyle evitando exclu
   } finally {
     global.fetch = origFetch;
   }
+});
+
+test('el rediseño individual solo acepta escenas disponibles en el banco', async () => {
+  const original = global.fetch;
+  try {
+    for (const [sceneId,status] of [['calendar_slot',200],['unknown',502]]) {
+      const content = JSON.stringify({sceneId,headline:'Tu agenda'});
+      global.fetch = async () => ({ok:true,json:async()=>({choices:[{message:{content}}]})});
+      const cap = makeResCapture();
+      const body = {action:'direct_scene', scene:{script:'Elige una cita.'},layouts:['calendar_slot'],
+        azureEndpoint:'https://demo.openai.azure.com',azureApiKey:'test-key',azureDeployment:'gpt-4o'};
+      await webDirector({method:'POST',headers:{},body},cap.res);
+      assert.equal(cap.getStatus(),status);
+      if (status===200) assert.equal(cap.getBody().design.sceneId,sceneId);
+    }
+  } finally {global.fetch=original;}
 });

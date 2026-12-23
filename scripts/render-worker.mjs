@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { renderEditorial } from './render-editorial.mjs';
+import { renderEditorialKinetic } from './render-editorial-kinetic.mjs';
 
 const require = createRequire(import.meta.url);
 const cloudinary = require('cloudinary').v2;
@@ -187,6 +188,36 @@ async function main() {
           console.warn(`[Worker] No se pudo descargar audio escena ${i}:`, dlErr.message);
         }
       }
+    }
+
+    // 1b. Rama cloud-native para estilo editorial_kinetic (Prompt-Motion 30s · subtítulos arriba · edge-tts + bed)
+    if (storyboard?.motionStyle === 'editorial_kinetic') {
+      const ek = await renderEditorialKinetic({
+        repoRoot: REPO_ROOT,
+        tmpDir,
+        chromium,
+        storyboard,
+        jobId,
+        localVoicePath: localVoiceFiles[0]?.path || null,
+      });
+      const statsEk = await fs.promises.stat(ek.mp4Path);
+      const uploadEk = await cloudinary.uploader.upload(ek.mp4Path, {
+        resource_type: 'video',
+        folder: 'whabot_multimedia',
+        public_id: `nakkio_2dclip_${jobId || Date.now()}`,
+      });
+      await postCallback(callbackUrl, callbackSecret, {
+        jobId,
+        status: 'completed',
+        videoUrl: uploadEk.secure_url,
+        cloudinaryPublicId: uploadEk.public_id,
+        sizeBytes: Number(statsEk.size || uploadEk.bytes || 0),
+        durationSec: Number(uploadEk.duration || ek.durationSec),
+        width: ek.width,
+        height: ek.height,
+      });
+      console.log(`[Worker] editorial_kinetic completado y enviado a NAKKIO: ${uploadEk.secure_url}`);
+      return;
     }
 
     // 2. Servidor estático local de 2dclip
