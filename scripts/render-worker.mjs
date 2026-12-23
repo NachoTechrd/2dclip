@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { renderEditorial } from './render-editorial.mjs';
 import { renderEditorialKinetic } from './render-editorial-kinetic.mjs';
+import { renderMotionLabCloud } from './render-motion-lab-cloud.mjs';
 
 const require = createRequire(import.meta.url);
 const cloudinary = require('cloudinary').v2;
@@ -190,7 +191,37 @@ async function main() {
       }
     }
 
-    // 1b. Rama cloud-native para estilo editorial_kinetic (Prompt-Motion 30s · subtítulos arriba · edge-tts + bed)
+    // 1b. Rama cloud-native para Motion Lab (48 escenas reales + 24 subtítulos + 20 transiciones, 0% repetitivo)
+    if (storyboard?.motionStyle === 'motion_lab') {
+      const ml = await renderMotionLabCloud({
+        repoRoot: REPO_ROOT,
+        tmpDir,
+        chromium,
+        storyboard,
+        jobId,
+        localVoicePath: localVoiceFiles[0]?.path || null,
+      });
+      const statsMl = await fs.promises.stat(ml.mp4Path);
+      const uploadMl = await cloudinary.uploader.upload(ml.mp4Path, {
+        resource_type: 'video',
+        folder: 'whabot_multimedia',
+        public_id: `nakkio_2dclip_${jobId || Date.now()}`,
+      });
+      await postCallback(callbackUrl, callbackSecret, {
+        jobId,
+        status: 'completed',
+        videoUrl: uploadMl.secure_url,
+        cloudinaryPublicId: uploadMl.public_id,
+        sizeBytes: Number(statsMl.size || uploadMl.bytes || 0),
+        durationSec: Number(uploadMl.duration || ml.durationSec),
+        width: ml.width,
+        height: ml.height,
+      });
+      console.log(`[Worker] motion_lab completado y enviado a NAKKIO: ${uploadMl.secure_url}`);
+      return;
+    }
+
+    // 1c. Rama cloud-native para estilo editorial_kinetic (Prompt-Motion 30s · subtítulos arriba · edge-tts + bed)
     if (storyboard?.motionStyle === 'editorial_kinetic') {
       const ek = await renderEditorialKinetic({
         repoRoot: REPO_ROOT,
